@@ -17,11 +17,11 @@ var APP_VERSION = require('./package.json').version;
 // Couleurs du theme
 var COLORS = {
   primary: '#1a1a2e',
-  accent: '#10B981',
-  red: '#EF4444',
-  orange: '#F59E0B',
+  accent: '#08795b',
+  red: '#b52828',
+  orange: '#956000',
   gray: '#666666',
-  lightGray: '#999999',
+  lightGray: '#595969',
   white: '#ffffff',
   black: '#000000',
   bgLight: '#f5f5fa',
@@ -73,11 +73,13 @@ function genererRapportPDF(resultat, options) {
   
   var doc = new PDFDocument({
     size: 'A4',
+    bufferPages: true,
+    lang: 'fr-FR',
     margins: { top: 50, bottom: 50, left: 50, right: 50 },
     info: {
       Title: 'Rapport FIMO Check - Analyse temps de conduite',
       Author: 'FIMO Check v' + APP_VERSION,
-      Subject: 'Conformite reglementaire transport routier',
+      Subject: 'Synthese des resultats fournis par FIMO Check',
       Creator: 'FIMO Check - Samir Medjaher'
     }
   });
@@ -154,7 +156,7 @@ function genererRapportPDF(resultat, options) {
   // ========================================
   // STATISTIQUES
   // ========================================
-  if (stats.conduite_totale_h) {
+  if (Object.keys(stats).length > 0) {
     checkPageBreak(doc, 80);
     doc.fontSize(13).font('Helvetica-Bold').fillColor(COLORS.primary);
     doc.text('STATISTIQUES GLOBALES', 50, doc.y);
@@ -265,6 +267,7 @@ function genererRapportPDF(resultat, options) {
       doc.fontSize(10).font('Helvetica-Bold').fillColor(COLORS.primary);
       doc.text((idx + 1) + '. ' + (inf.regle || 'Infraction'), 60, infY, { width: pageWidth - 120 });
       
+      var titleBottom = doc.y;
       // Classe
       var classe = inf.classe || '';
       if (classe) {
@@ -273,7 +276,7 @@ function genererRapportPDF(resultat, options) {
       }
       
       // Details
-      var detailY = doc.y + 2;
+      var detailY = Math.max(titleBottom, doc.y) + 2;
       doc.fontSize(9).font('Helvetica').fillColor(COLORS.gray);
       
       if (inf.message || inf.description) {
@@ -369,39 +372,55 @@ function genererRapportPDF(resultat, options) {
     drawHorizontalLine(doc, tableY, pageWidth);
     tableY += 3;
     
+    // Measure and split every cell before drawing. A long label can span pages.
+    function wrapCell(value, width) {
+      var lines = [], line = '';
+      String(value).split(/\s+/).forEach(function(word) {
+        if (line && doc.widthOfString(line + ' ' + word) <= width - 5) {
+          line += ' ' + word; return;
+        }
+        if (line) { lines.push(line); line = ''; }
+        for (var ch of word) {
+          if (doc.widthOfString(line + ch) > width - 5 && line) {
+            lines.push(line); line = '';
+          }
+          line += ch;
+        }
+      });
+      if (line.trim()) lines.push(line.trim());
+      return lines.length ? lines : ['-'];
+    }
     details.forEach(function(jour) {
-      if (tableY + 14 > doc.page.height - 60) {
-        doc.addPage();
-        tableY = 50;
-        // Re-header
-        doc.fontSize(7).font('Helvetica-Bold').fillColor(COLORS.primary);
-        cols.forEach(function(c) { doc.text(c.label, c.x, tableY, { width: c.width }); });
-        tableY = doc.y + 3;
-        drawHorizontalLine(doc, tableY, pageWidth);
-        tableY += 3;
-      }
-      
       var hasInf = jour.infractions && jour.infractions.length > 0;
-      var textColor = hasInf ? COLORS.red : COLORS.gray;
-      
-      doc.fontSize(7).font('Helvetica').fillColor(textColor);
-      doc.text(jour.date || '-', cols[0].x, tableY, { width: cols[0].width });
-      doc.text((jour.conduite_h || 0) + 'h', cols[1].x, tableY, { width: cols[1].width });
-      doc.text((jour.travail_h || 0) + 'h', cols[2].x, tableY, { width: cols[2].width });
-      doc.text((jour.pause_h || 0) + 'h', cols[3].x, tableY, { width: cols[3].width });
-      doc.text((jour.amplitude_estimee_h || 0) + 'h', cols[4].x, tableY, { width: cols[4].width });
-      doc.text((jour.repos_estime_h || 0) + 'h', cols[5].x, tableY, { width: cols[5].width });
-      
-      if (hasInf) {
-        var infNames = jour.infractions.map(function(i) { return i.regle || '?'; }).join(', ');
-        doc.text(infNames, cols[6].x, tableY, { width: cols[6].width });
-      } else {
-        doc.fillColor(COLORS.accent).text('OK', cols[6].x, tableY, { width: cols[6].width });
+      var values = [jour.date || '-', (jour.conduite_h || 0) + 'h',
+        (jour.travail_h || 0) + 'h', (jour.pause_h || 0) + 'h',
+        (jour.amplitude_estimee_h || 0) + 'h', (jour.repos_estime_h || 0) + 'h',
+        hasInf ? jour.infractions.map(function(i) { return i.regle || '?'; }).join(', ') : 'OK'];
+      doc.fontSize(8).font('Helvetica');
+      var cells = values.map(function(value, i) { return wrapCell(value, cols[i].width); });
+      var lines = Math.max.apply(null, cells.map(function(cell) { return cell.length; }));
+      for (var line = 0; line < lines; line++) {
+        if (tableY + 12 > doc.page.height - 65) {
+          doc.addPage(); tableY = 50;
+          doc.fontSize(8).font('Helvetica-Bold').fillColor(COLORS.primary);
+          cols.forEach(function(c) { doc.text(c.label, c.x, tableY, { width: c.width, lineBreak: false }); });
+          tableY += 17;
+          if (line > 0) {
+            doc.font('Helvetica').fontSize(8).fillColor(COLORS.gray);
+            doc.text((jour.date || '-') + ' (suite)', 50, tableY, { width: pageWidth, lineBreak: false });
+            tableY += 14;
+          }
+          drawHorizontalLine(doc, tableY - 4, pageWidth);
+        }
+        doc.fontSize(8).font('Helvetica').fillColor(hasInf ? COLORS.red : COLORS.gray);
+        cells.forEach(function(cell, i) {
+          if (cell[line]) doc.text(cell[line], cols[i].x, tableY, { width: cols[i].width, lineBreak: false });
+        });
+        tableY += 12;
       }
-      
-      tableY = doc.y + 3;
+      tableY += 5;
     });
-    
+
     doc.y = tableY;
     doc.moveDown(0.5);
     drawHorizontalLine(doc, doc.y, pageWidth);
@@ -411,7 +430,7 @@ function genererRapportPDF(resultat, options) {
   // ========================================
   // PIED DE PAGE - SOURCES
   // ========================================
-  checkPageBreak(doc, 60);
+  checkPageBreak(doc, 145);
   doc.fontSize(9).font('Helvetica-Bold').fillColor(COLORS.primary);
   doc.text('REFERENCES REGLEMENTAIRES', 50, doc.y);
   doc.moveDown(0.2);
@@ -433,6 +452,16 @@ function genererRapportPDF(resultat, options) {
   doc.text('Il ne constitue pas un document officiel et ne remplace pas l\'avis d\'un expert en reglementation sociale.', 50, doc.y + 1, { align: 'center', width: pageWidth });
   doc.text('Auteur : Samir Medjaher | https://rse-rsn-calculator.onrender.com', 50, doc.y + 1, { align: 'center', width: pageWidth });
   
+  var pages = doc.bufferedPageRange();
+  for (var pageIndex = pages.start; pageIndex < pages.start + pages.count; pageIndex++) {
+    doc.switchToPage(pageIndex);
+    var bottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 20;
+    doc.font('Helvetica').fontSize(8).fillColor(COLORS.gray);
+    doc.text('FIMO Check | ' + (pageIndex + 1) + ' / ' + pages.count,
+      50, doc.page.height - 35, { width: pageWidth, align: 'right', lineBreak: false });
+    doc.page.margins.bottom = bottomMargin;
+  }
   return doc;
 }
 
