@@ -347,3 +347,4 @@
   .explicationText { font-size: 12px; }
   .explicationBlock { padding: 8px 10px; }
 }
+.amendeLabel, .navHint { color: var(--text); opacity: 1; }

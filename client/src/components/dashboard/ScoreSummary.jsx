@@ -7,7 +7,11 @@ export function ScoreSummary({ resultat, expanded, onToggle }) {
   const score = Math.round(resultat.score || 0);
   const infractions = (resultat.infractions || []).length;
   const avertissements = (resultat.avertissements || []).length;
-  const tone = score >= 90
+  const tone = infractions > 0
+    ? 'var(--danger, #EF4444)'
+    : avertissements > 0
+      ? 'var(--warning, #F59E0B)'
+      : score >= 90
     ? 'var(--success, #10B981)'
     : score >= 70
       ? 'var(--warning, #F59E0B)'

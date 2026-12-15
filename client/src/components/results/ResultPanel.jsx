@@ -42,7 +42,7 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
     })
     .catch(function(err) {
       console.error('Erreur PDF:', err);
-      setPdfErreur('Le rapport PDF n a pas pu etre genere. Reessayez dans quelques instants.');
+      setPdfErreur('Le rapport PDF n’a pas pu être généré. Réessayez dans quelques instants.');
     })
     .finally(function() {
       setPdfLoading(false);
@@ -52,6 +52,8 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
   useEffect(() => {
     if (!resultat) return;
     const target = resultat.score || 0;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setAnimScore(target); return; }
+    setAnimScore(0);
     let current = 0;
     const step = Math.max(1, Math.floor(target / 30));
     const timer = setInterval(() => {
@@ -76,15 +78,17 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
   const periode = resultat.periode || '';
 
   function getScoreColor() {
+    if (infractions.length > 0) return 'var(--danger, #EF4444)';
+    if (avertissements.length > 0) return 'var(--warning, #F59E0B)';
     if (score >= 90) return 'var(--success, #10B981)';
     if (score >= 70) return 'var(--warning, #F59E0B)';
     return 'var(--danger, #EF4444)';
   }
 
   function getScoreLabel() {
-    if (score >= 90) return 'Conforme';
-    if (score >= 70) return 'Attention';
-    return 'Non conforme';
+    if (infractions.length > 0) return 'Infractions détectées';
+    if (avertissements.length > 0 || score < 90) return 'Points à vérifier';
+    return 'Aucune infraction détectée';
   }
 
   return (
@@ -99,18 +103,23 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
         <div className={styles.scoreMeta}>
           <span className={styles.scoreLabel} style={{ color: getScoreColor() }}>{getScoreLabel()}</span>
           {amende > 0 ? (
-            <span className={styles.amende}>Amende estimee : {amende.toLocaleString('fr-FR')} {EURO}</span>
+            <span className={styles.amende}>Amende estimée : {amende.toLocaleString('fr-FR')} {EURO}</span>
           ) : null}
           <span className={styles.scoreSummary}>
             {infractions.length} infraction(s), {avertissements.length} avertissement(s)
           </span>
           {equipage === 'double' ? (
-            <span className={styles.equipageBadge}>Double equipage (Art.8 par.5)</span>
+            <span className={styles.equipageBadge}>Double équipage (Art.8 par.5)</span>
           ) : null}
-          {periode ? <span className={styles.periode}>Periode : {periode}</span> : null}
+          {periode ? <span className={styles.periode}>Période : {periode}</span> : null}
           </div>
       </div>
       )}
+
+      <p className={styles.calculationNote}>
+        <strong>Lecture du résultat.</strong> Le score résume les contrôles réalisés sur les données saisies.
+        Il ne garantit pas une conformité complète. Le repos affiché est une estimation à vérifier avec les horaires réels.
+      </p>
 
       {/* Statistiques globales */}
       {stats.conduite_totale_h ? (
@@ -118,7 +127,7 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
           <div className={styles.statItem}><span className={styles.statLabel}>Conduite totale</span><span className={styles.statValue}>{stats.conduite_totale_h}h</span></div>
           <div className={styles.statItem}><span className={styles.statLabel}>Autre travail</span><span className={styles.statValue}>{stats.travail_autre_total_h}h</span></div>
           <div className={styles.statItem}><span className={styles.statLabel}>Pauses</span><span className={styles.statValue}>{stats.pause_totale_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Disponibilite</span><span className={styles.statValue}>{stats.disponibilite_totale_h}h</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Disponibilité</span><span className={styles.statValue}>{stats.disponibilite_totale_h}h</span></div>
           <div className={styles.statItem}><span className={styles.statLabel}>Moy. conduite/jour</span><span className={styles.statValue}>{stats.moyenne_conduite_jour_h}h</span></div>
           <div className={styles.statItem}><span className={styles.statLabel}>Moy. travail/jour</span><span className={styles.statValue}>{stats.moyenne_travail_total_jour_h}h</span></div>
         </div>
@@ -197,11 +206,11 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
       {/* Journees analysees */}
       {details.length > 0 ? (
         <div className={styles.section}>
-          <button className={styles.toggleBtn} onClick={() => setShowDetails(!showDetails)}>
+          <button className={styles.toggleBtn} aria-expanded={showDetails} aria-controls="resultats-details" onClick={() => setShowDetails(!showDetails)}>
             {showDetails ? "\u25B2" : "\u25BC"} {details.length} journee{details.length > 1 ? "s" : ""} analysee{details.length > 1 ? "s" : ""}
           </button>
           {showDetails ? (
-            <div className={styles.details}>
+            <div id="resultats-details" className={styles.details}>
               {details.map((jour, i) => {
                 const hasInf = jour.infractions && jour.infractions.length > 0;
                 const jourDate = jour.date || "";
@@ -211,15 +220,15 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
                   <div key={i} className={styles.detailJour + (hasInf ? " " + styles.detailJourWarn : "")}>
                     <div className={styles.detailHeader}>
                       <span className={styles.detailDate}>{jourLabel}</span>
-                      {hasInf ? <span className={styles.detailBadgeDanger}>{jour.infractions.length} inf.</span> : <span className={styles.detailBadgeOk}>{"\u2713"}</span>}
+                      {hasInf ? <span className={styles.detailBadgeDanger}>{jour.infractions.length} inf.</span> : <span className={styles.detailBadgeOk} aria-label="Aucune infraction détectée">{"\u2713"}</span>}
                     </div>
                     <div className={styles.detailGrid}>
                       <div className={styles.detailStat}><span className={styles.detailStatLabel}>Conduite</span><span className={styles.detailStatVal}>{jour.conduite_h}h</span></div>
                       <div className={styles.detailStat}><span className={styles.detailStatLabel}>Travail</span><span className={styles.detailStatVal}>{jour.travail_h}h</span></div>
                       <div className={styles.detailStat}><span className={styles.detailStatLabel}>Pause</span><span className={styles.detailStatVal}>{jour.pause_h}h</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Amplitude</span><span className={styles.detailStatVal}>{jour.amplitude_estimee_h !== "N/A" ? jour.amplitude_estimee_h + "h" : "-"}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Amplitude estimée</span><span className={styles.detailStatVal}>{jour.amplitude_estimee_h !== "N/A" ? jour.amplitude_estimee_h + "h" : "-"}</span></div>
                       <div className={styles.detailStat}><span className={styles.detailStatLabel}>Cond. max</span><span className={styles.detailStatVal}>{jour.conduite_continue_max_min} min</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Repos</span><span className={styles.detailStatVal}>{jour.repos_estime_h}h</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Repos estimé</span><span className={styles.detailStatVal}>{jour.repos_estime_h}h</span></div>
                     </div>
                     {hasInf ? (
                       <div className={styles.detailInf}>
