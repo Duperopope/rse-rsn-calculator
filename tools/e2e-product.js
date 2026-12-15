@@ -390,7 +390,15 @@ async function main() {
   });
   assert(helpOpened, 'guide interactif ouvrable');
   await page.waitForFunction(
-    () => document.body.innerText.includes('Bienvenue sur FIMO Check'),
+    () => {
+      const floater = document.querySelector('.react-joyride__floater');
+      // Text enters the DOM before Joyride finishes positioning and fading in.
+      // Audit the visible dialog after the transition, including its real contrast.
+      return floater && floater.innerText.includes('Bienvenue sur FIMO Check') &&
+        getComputedStyle(floater).opacity === '1' &&
+        floater.getBoundingClientRect().width > 0 &&
+        floater.getAnimations({ subtree: true }).every(animation => animation.playState === 'finished');
+    },
     { timeout: 5000 }
   );
   assert(true, 'premiere etape du guide visible');
