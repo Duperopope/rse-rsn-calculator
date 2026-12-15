@@ -282,6 +282,12 @@ async function main() {
   assert(Boolean(resultState.session), 'resultat persiste en session');
   assert(resultState.selectedResults, 'onglet Resultats selectionne apres analyse');
   assert(resultState.historyCount >= 1, 'analyse ajoutee a historique');
+  await page.focus('[role="tab"][aria-selected="true"]');
+  await page.keyboard.press('ArrowLeft');
+  assert(await page.evaluate(() => document.activeElement.textContent.trim() === 'Saisie' && document.activeElement.getAttribute('aria-selected') === 'true'), 'fleche gauche active et focalise Saisie');
+  await page.keyboard.press('End');
+  assert(await page.evaluate(() => document.activeElement.textContent.trim() === 'Resultats' && document.activeElement.getAttribute('aria-selected') === 'true'), 'Fin active et focalise Resultats');
+
 
   const pdfProbe = await page.evaluate(async () => {
     const resultat = JSON.parse(sessionStorage.getItem('fimo_resultat'));
@@ -329,14 +335,24 @@ async function main() {
     const candidates = Array.from(document.querySelectorAll('button'));
     const button = candidates.find((b) => (b.getAttribute('aria-label') || '').startsWith('Historique'));
     if (!button) return false;
+    button.focus();
     button.click();
     return true;
   });
   assert(historyClicked, 'historique ouvrable sur mobile');
   await page.waitForSelector('[role="dialog"][aria-label="Historique des analyses"]', { timeout: 5000 });
   assert(true, 'historique expose comme dialogue modal');
+  assert(await page.evaluate(() => Boolean(document.activeElement.closest('[role="dialog"]'))), 'focus dans historique a ouverture');
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('Tab');
+  await page.keyboard.up('Shift');
+  assert(await page.evaluate(() => Boolean(document.activeElement.closest('[role="dialog"]'))), 'Maj Tab reste dans historique');
+  await page.keyboard.press('Tab');
+  assert(await page.evaluate(() => document.activeElement.getAttribute('aria-label') === "Fermer l'historique"), 'Tab revient au premier controle historique');
+
   await page.keyboard.press('Escape');
   await sleep(100);
+  assert(await page.evaluate(() => (document.activeElement.getAttribute('aria-label') || '').startsWith('Historique')), 'focus rendu au declencheur historique');
 
   const mobileAfter = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

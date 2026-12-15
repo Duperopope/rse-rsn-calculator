@@ -71,6 +71,33 @@ export function HistoriquePanel({
   const sheetRef = useRef(null);
   const inputRef = useRef(null);
 
+  // Keep keyboard navigation inside the open modal and restore the trigger.
+  useEffect(() => {
+    if (!visible) return;
+    const trigger = document.activeElement;
+    const panel = sheetRef.current;
+    const focusable = () => Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'))
+      .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
+    const first = focusable()[0];
+    if (first) first.focus();
+    const containFocus = event => {
+      if (event.key !== 'Tab') return;
+      const targets = focusable();
+      const first = targets[0], last = targets[targets.length - 1];
+      if (!first) { event.preventDefault(); return; }
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener('keydown', containFocus);
+    return () => {
+      document.removeEventListener('keydown', containFocus);
+      if (trigger && trigger.isConnected) trigger.focus();
+    };
+  }, [visible]);
+
   /* Fermer avec Escape */
   useEffect(() => {
     if (!visible) return;
