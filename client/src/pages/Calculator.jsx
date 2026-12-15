@@ -562,7 +562,7 @@ export default function Calculator() {
     <div className={styles.app}>
 
 
-        <GuidedTour visible={!onboardingDone || showTour} onClose={() => { setOnboardingDone(true); setShowTour(false); }} />
+        <GuidedTour key={showTour ? 'manual' : 'onboarding'} visible={!onboardingDone || showTour} onClose={() => { setOnboardingDone(true); setShowTour(false); }} />
 
 
       <Header

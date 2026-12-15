@@ -419,6 +419,14 @@ async function main() {
     }
   }
 
+  await page.focus('[data-testid="button-primary"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.querySelector('.react-joyride__floater'));
+  assert(true, 'guide termine au clavier');
+  await sleep(150);
+  await page.evaluate(() => Array.from(document.querySelectorAll('button[aria-label="Aide"]')).find(button => button.getBoundingClientRect().width > 0 && getComputedStyle(button).visibility !== 'hidden').click());
+  await page.waitForFunction(() => document.querySelector('#react-joyride-step-0') && getComputedStyle(document.querySelector('#react-joyride-step-0')).opacity === '1', {timeout: 5000});
+  assert(true, 'guide rouvert a la premiere etape apres fin');
   await page.keyboard.press('Escape');
   await page.waitForFunction(
     () => !document.querySelector('.react-joyride__floater'),
