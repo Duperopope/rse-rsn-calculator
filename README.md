@@ -1,193 +1,85 @@
 # FIMO Check
 
-> **Conformite des temps de conduite, pauses et repos**
->
-> Outil de verification de conformite des temps de conduite et de repos pour le transport routier.
-> Reglementation europeenne CE 561/2006 (modifie par UE 2024/1258), Code des transports francais (L3312-1/2), Decret 2010-855.
->
-> **Concu pour les conducteurs et formateurs FIMO/FCO** : explications pedagogiques, scenarios d exercice, interface mobile-first.
+Préparez une journée de conduite, repérez les pauses et les périodes de repos, puis exportez une synthèse en PDF. FIMO Check est un outil pédagogique pour les conducteurs et les formateurs.
 
-## Statut
+**v7.25.3** · [Essayer en ligne](https://rse-rsn-calculator.onrender.com/) · [Télécharger la version locale](https://github.com/Duperopope/rse-rsn-calculator/releases/tag/v7.25.3) · [Voir les contrôles](https://github.com/Duperopope/rse-rsn-calculator/actions/workflows/ci.yml)
 
-| Element | Valeur |
-| --- | --- |
-| Version | **v7.25.2** |
-| Tests backend | **56 scenarios N1 documentes** |
-| Tests reglementaires | **203 scenarios automatises** |
-| URLs legales verifiees | **44/44** (15 Legifrance + 27 EUR-Lex + 2 autres) |
-| Perimetre reglementaire | standard + transport occasionnel voyageurs |
-| Demo | [rse-rsn-calculator.onrender.com](https://rse-rsn-calculator.onrender.com/) |
+## Faire une première analyse
 
-## Fonctionnalites
+1. Choisissez un service, un pays et le mode solo ou double équipage.
+2. Chargez le modèle **Journée type** ou saisissez les activités de chaque jour. Vérifiez les heures de début et de fin.
+3. Lancez **Analyser**. Consultez le détail des alertes, même lorsque le score est élevé.
+4. Revenez à la saisie pour essayer une autre organisation ou téléchargez le rapport PDF.
 
-### Analyse et conformite
-- **Analyse en temps reel** — jauges circulaires, timeline 24h epuree (stats conduite/travail/pause/amplitude), bandes nuit, tooltips avec duree
-- **Explications pedagogiques** — chaque infraction affiche un texte clair avec la regle, la limite, le constat et la consequence (12 types couverts, zero IA generative)
-- **Double reglementation** — CE 561/2006 europeen + Code des transports francais, 29 pays supportes
-- **Fix engine** — correction automatique des infractions avec comparaison avant/apres
+Au clavier, utilisez Tab pour passer d’un contrôle à l’autre, les flèches pour changer d’onglet et Échap pour fermer l’historique. La première visite en ligne prépare la réouverture de l’interface et la saisie hors connexion. L’analyse et la génération du PDF nécessitent un serveur accessible.
 
-### Interface conducteur
-- **Mobile first** — bottom bar WCAG 48px, chips parametres, touch feedback, swipe navigation
-- **Multi-jours** — navigation J1/J2/J3... avec code couleur (vert/orange/rouge)
-- **Double equipage** — bascule Solo/Duo avec calculs separes
-- **Tour guide** — 4 etapes courtes via react-joyride pour decouvrir l interface
-- **Mode sombre/clair** — toggle iOS-style avec persistance localStorage
-- **Historique** — sauvegarde des analyses precedentes
+**Données personnelles.** La saisie et l’historique peuvent rester sur l’appareil. L’analyse envoie les horaires au serveur choisi et le PDF lui transmet le résultat. Utilisez des exemples fictifs sur la démonstration publique. Pour des horaires réels, privilégiez l’installation locale et un profil de navigateur personnel. Sur un appareil partagé, supprimez les données du site et vos téléchargements après usage.
 
-### Export et rapports
-- **Export PDF** — rapport de conformite professionnel (pdfkit 0.17.2)
-- **Bouton Telecharger PDF** — generation et telechargement direct depuis les resultats
-- **Bouton Retour a la saisie** — navigation fluide entre resultats et formulaire
-- **Impression** — mise en page optimisee (masque sur mobile)
+## Comprendre les limites
 
-## Interface
+Le repos affiché est une estimation. Le calcul part de la première activité et recherche le plus long intervalle continu disponible dans la fenêtre étudiée. La reprise du lendemain borne cet intervalle lorsqu’elle est renseignée. Les périodes sans activité saisie restent des hypothèses. Les pauses séparées par une activité ne sont pas cumulées en un repos continu.
 
-- **Header** — logo tachygraphe SVG, nom FIMO Check, status serveur, theme toggle
-- **Parametres** — chips retractables (Urbain/Tourisme/Poids lourd/Long trajet/Libre)
-- **Dashboard** — jauges conduite continue, conduite journaliere, amplitude, pauses
-- **Resultats** — score anime, infractions avec explications, synthese calendaire, bareme sanctions
-- **Suivi reglementaire** — repos reduits, repos hebdo, compensation dette, conduite de nuit
-- **Bottom bar mobile** — Analyser, Historique (badge count), Aide
+Les résultats dépendent du service, du pays, des données manquantes et des éventuelles dérogations. Vérifiez les services de nuit, les changements d’heure, les trajets en ferry, les repos fractionnés et les régimes particuliers avec les horaires réels. Le score et les montants indicatifs ne constituent ni une certification ni une décision officielle.
 
-## Tests QA — 6 niveaux
+Consultez les [articles 4 et 8 du règlement européen](https://eur-lex.europa.eu/eli/reg/2006/561/2024-05-22/fra) et la [présentation du ministère des Transports](https://www.ecologie.gouv.fr/politiques-publiques/temps-travail-conducteurs-routiers-transport-personnes) pour le cadre applicable.
 
-| Niveau | Endpoint | Tests | Description |
-| --- | --- | --- | --- |
-| N1 - Reglementaire | `GET /api/qa` | 56 | Assertions CE 561/2006, L3312-1, R3315-10/11, seuils, sanctions, pays |
-| N2 - Cas reels | `GET /api/qa/cas-reels` | 25 | Scenarios terrain : conduite longue, nuit, multi-jours, repos fractionnes |
-| N3 - Limites | `GET /api/qa/limites` | 21 | Tests aux bornes sur 7 seuils reglementaires |
-| N4 - Robustesse | `GET /api/qa/robustesse` | 29 | Edge cases, inputs malformes, CSV vides, sequences absurdes |
-| N5 - Avances | `GET /api/qa/avance` | 18 | OUT, FERRY, multi-equipage, bi-hebdo 90h, repos hebdo, transport occasionnel |
-| N6 - Multi-semaines | `GET /api/qa/multi-semaines` | 18 | Tracking multi-semaines, compensation repos, retour domicile, derogations |
-| CSV - Integration | `node tests/run-tests.js` | 36 | Fichiers CSV complets, scores, infractions, fix-engine |
-| **Total** | | **203** | **scenarios documentes** |
+## Exécuter la version locale
 
-## Pipeline QA automatise
+Installez Node.js 22 avec npm. Extrayez **FIMO-Check-7.25.3.zip** dans un dossier dédié et ouvrez un terminal à côté de `package.json`.
 
-| Outil | Fichier | Cout | Description |
-| --- | --- | --- | --- |
-| QA visuel DOM | `tools/analyse-qa.js` | ~0.02$ | Capture DOM + analyse Claude Sonnet |
-| Verification bugs | `tools/verify-bugs.js` | 0$ | Verification DOM des corrections |
-| Audit complet | `tools/audit-complet.js` | ~0.05$ | Parcours utilisateur complet Puppeteer |
-| Test tour guide | `tools/test-tour.js` | 0$ | Validation du GuidedTour |
-| Verif data-tour | `tools/check-targets.js` | 0$ | Presence des cibles dans le DOM |
-
-## Transport occasionnel de voyageurs (UE 2024/1258)
-
-| Derogation | Article | Description |
-| --- | --- | --- |
-| Regle 12 jours | Art.8 par.6a | Report du repos hebdomadaire jusqu a 12 periodes de 24h consecutives |
-| Pause fractionnee 15+15 | Art.7 al.3 | Pause de 45 min remplacable par 2 pauses de 15 min minimum |
-| Report repos 25h | Art.8 par.2a | Repos journalier etendu a 25h max si conduite <= 7h |
-| Conduite nuit solo | Art.8 par.6a | En service 12 jours, conduite nuit (22h-6h) limitee a 3h sans pause |
-| Retour domicile | Art.8 par.8bis | Apres 12 jours : 2 repos normaux OU 1 normal + 1 reduit (avec compensation) |
-
-## API Endpoints
-
-| Methode | Route | Body | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/analyze` | `{csv, typeService, pays, equipage}` | Analyse CSV tachygraphe (JSON) |
-| `POST` | `/api/rapport/pdf` | `{resultat, options}` | Generation rapport PDF |
-| `GET` | `/api/health` | — | Health check + version |
-| `GET` | `/api/qa` | — | Tests QA N1 (56 tests) |
-| `GET` | `/api/qa/cas-reels` | — | Tests QA N2 (25 tests) |
-| `GET` | `/api/qa/limites` | — | Tests QA N3 (21 tests) |
-| `GET` | `/api/qa/robustesse` | — | Tests QA N4 (29 tests) |
-| `GET` | `/api/qa/avance` | — | Tests QA N5 (18 tests) |
-| `GET` | `/api/qa/multi-semaines` | — | Tests QA N6 (18 tests) |
-| `GET` | `/api/regles` | — | Reference reglementaire complete |
-
-### Format CSV pour /api/analyze
-
+```sh
+npm ci --omit=dev
+npm start
 ```
+
+Ouvrez [127.0.0.1:3001](http://127.0.0.1:3001). La première commande nécessite Internet pour installer les dépendances. Les démarrages suivants demandent uniquement `npm start`. Arrêtez le serveur avec Ctrl+C. Le paquet inclut l’interface compilée. Les archives de code source de GitHub nécessitent la compilation ci-dessous.
+
+## Développer et vérifier depuis les sources
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Le serveur Express sert l’interface React compilée dans `client/dist`. Le port par défaut est 3001. En mode local, le serveur écoute sur 127.0.0.1. Render utilise 0.0.0.0. Pour un autre hébergement, configurez les variables `FIMO_HOST`, `PORT` et `CORS_ORIGINS` et vérifiez le proxy.
+
+```sh
+npm run ci
+npm audit --audit-level=low
+npm --prefix client audit --audit-level=low
+```
+
+La suite vérifie les versions, une régression sur douze semaines, les six diagnostics internes, les erreurs de saisie, le clavier, les contrastes, le guide et le fonctionnement hors connexion. Chrome ou Chromium est requis pour les tests navigateur. Utilisez `PUPPETEER_EXECUTABLE_PATH` si nécessaire.
+
+### Rapports et distribution
+
+Avec Python 3.12 dans un environnement virtuel et après compilation du client, lancez les contrôles de mise en page et créez un nouveau paquet.
+
+```sh
+python -m pip install PyMuPDF==1.26.4
+node tests/pdf-layout.js ../rapports-test
+python tests/pdf-layout-check.py ../rapports-test
+python tools/package-runtime.py ../distribution
+```
+
+### API
+
+| Méthode | Route | Usage |
+| --- | --- | --- |
+| GET | `/api/health` | Version et révision servies |
+| GET | `/api/example-csv` | Exemple de saisie |
+| GET | `/api/regles` | Paramètres du service choisi |
+| POST | `/api/analyze` | Corps JSON avec `csv`, `typeService`, `pays`, `equipage` et éventuellement `csv2` |
+| POST | `/api/rapport/pdf` | Corps JSON avec le champ `resultat` obtenu par l’analyse |
+
+Pour le champ `csv`, séparez les valeurs par des points-virgules. Les codes courants sont C pour la conduite, P pour la pause, T pour une autre tâche, D pour la disponibilité et R pour le repos.
+
+```csv
 date;debut;fin;type
 2026-02-16;06:00;10:30;C
 2026-02-16;10:30;11:15;P
 2026-02-16;11:15;14:30;C
 ```
 
-Types : `C` = Conduite, `P` = Pause, `T` = Travail, `D` = Disponibilite, `R` = Repos
-
-## Stack technique
-
-| Composant | Technologie |
-| --- | --- |
-| Backend | Node.js / Express |
-| Frontend | React 18 + Vite |
-| Styles | CSS Modules (*.module.css) |
-| PDF | pdfkit 0.17.2 |
-| Tour guide | react-joyride |
-| Tests | QA endpoints integres + tests CSV + Puppeteer |
-| Deploiement | Render.com |
-
-## Sources reglementaires
-
-| Texte | Lien | Statut |
-| --- | --- | --- |
-| CE 561/2006 consolide | [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:02006R0561-20240522) | Verifie |
-| UE 2024/1258 | [EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32024R1258) | Verifie |
-| Code des transports R3315-10 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006841659) | Verifie |
-| Code des transports R3315-11 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006841660) | Verifie |
-| Decret 2010-855 | [Legifrance](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000022503681) | Verifie |
-| Code des transports Art. R3312-9 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046177522) | Verifie |
-| Decret 83-40 du 26 janv 1983 | [Legifrance](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000423284/) | Verifie |
-| Decret 2006-925 Art.1 | [Legifrance](https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000002439868) | Verifie |
-| Code des transports Art. L3312-2 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043651232) | Verifie |
-| Decret 2010-541 | [Legifrance](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000022512271) | Verifie |
-| Code des transports Art. L3312-1 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043651204) | Verifie |
-| Code des transports Art. R3312-13 | [Legifrance](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033450503) | Verifie |
-
-> Les 15 URLs Legifrance ont ete verifiees par identifiant LEGIARTI/JORFTEXT. Les reponses HTTP 403 sont dues a la protection anti-bot de Legifrance ; les pages sont accessibles en navigateur.
-
-## Changelog
-
-### v7.25.2 (2026-10-02) — Hardening produit + QA release
-- securite Express : Helmet, CSP, rate limiting, CORS controle, erreurs non verbeuses
-- validation PDF corrigee et upload CSV filtre/nettoye
-- versions root/client/backend synchronisees via package.json
-- PWA avec app-shell reel et orientation non forcee
-- accessibilite clavier, labels, focus visible et reduced-motion
-- CI GitHub + QA release + matrice QA produit + politique de securite
-- nettoyage documentation, API fantome et fichiers parasites
-
-### v7.25.1 (2026-02-16) — Explications pedagogiques + boutons export
-- **Explications pedagogiques** : chaque infraction affiche un bloc explicatif (12 types couverts)
-- **Bouton Telecharger PDF** : branche dans ResultPanel (etait code mais absent du JSX)
-- **Bouton Retour a la saisie** : navigation resultats vers formulaire avec callback onBack
-- **44 URLs legales verifiees** : 15 Legifrance (par ID), 27 EUR-Lex (HTTP 200)
-- **Documentation projet** : CLAUDE.md, CLAUDE-updates.md, CLAUDE-current.md
-- **Pipeline QA** : 5 outils automatises (analyse-qa, verify-bugs, audit-complet, test-tour, check-targets)
-- **Format API corrige** : /api/analyze accepte JSON {csv, typeService, pays, equipage}
-- **Timeline v6 multi-niveaux** : vue Jour (blocs 24h, tooltip, labels) + vue Semaine (barres empilees, stats backend, badges infractions, compteur 56h). Zero calcul client. References UX : Tachogram, Geotab, Hicron Software
-
-### v7.11.0 (2025-02-14) — FIMO Check: UX Conducteur
-- Rebrand complet: RSE/RSN Calculator -> FIMO Check
-- Header: logo tachygraphe SVG, toggle theme iOS-style, ResizeObserver
-- BottomBar mobile: 3 boutons (Analyser, Historique, Haut), zones WCAG 48px
-- ParametresPanel: chips cliquables avec emojis, labels humains, panneau retractable
-- Labels: Urbain, Tourisme, Poids lourd, Long trajet, Libre
-- Theme: mini interrupteur iOS (lune/soleil) dans le header
-
-### v7.8.0 — Export PDF professionnel
-- Generation de rapports PDF via pdfkit
-
-### v7.7.0 — FixEnginePanel
-- Comparaison avant/apres fix-engine
-
-### v7.6.12 — Documentation QA
-- 203 tests (N1-N6 + CSV), 6 niveaux QA
-
-## Securite et QA release
-
-- `npm run qa:release` verifie les invariants de packaging, securite, PWA et accessibilite.
-- La CI GitHub execute syntaxe, tests reglementaires, build frontend et audit des dependances critiques.
-- Voir `SECURITY.md` pour les principes de securite et `QA-MATRIX.md` pour le parcours QA produit complet.
-- Les appels API couteux sont limites en frequence ; les uploads sont limites, filtres et nettoyes.
-
-## Licence
-
-MIT — voir `LICENSE`.
-
----
-
-*Developpe par Samir Medjaher — 2025-2026*
+[Licence MIT](LICENSE) · [Historique des versions](https://github.com/Duperopope/rse-rsn-calculator/releases) · [Samir Medjaher](https://duperopope.github.io/SamirMedjaher/)

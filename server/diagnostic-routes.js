@@ -467,7 +467,7 @@ app.get('/api/qa', async (req, res) => {
   test('R8-MOTEUR', 'Nuit: minutes > 0', rNT.details_jours.length > 0 && rNT.details_jours[0].travail_nuit_min > 0, 'FR-1', 'L3312-1 nuit 21h-6h', 'Nuit: ' + (rNT.details_jours[0] ? rNT.details_jours[0].travail_nuit_min + 'min' : 'N/A'));
 
   // === R9-INFRA ===
-  test('R9-INFRA', 'Frontend build existe', fs.existsSync(path.join(__dirname, 'client', 'dist', 'index.html')), 'INFRA', 'Deploiement', '');
+  test('R9-INFRA', 'Frontend build existe', fs.existsSync(path.join(__dirname, '..', 'client', 'dist', 'index.html')), 'INFRA', 'Deploiement', '');
   test('R9-INFRA', 'Serveur port ' + PORT, true, 'INFRA', 'Express.js', 'Port: ' + PORT);
 
   // === RESUME ===
@@ -475,7 +475,7 @@ app.get('/api/qa', async (req, res) => {
   rapport.tests.forEach(function(t) { if (!cats[t.categorie]) cats[t.categorie] = {total:0,ok:0}; cats[t.categorie].total++; if(t.ok) cats[t.categorie].ok++; });
   rapport.categories = Object.keys(cats).map(function(c) { return {categorie:c, total:cats[c].total, ok:cats[c].ok, status: cats[c].ok===cats[c].total?'PARFAIT':'ECHEC'}; });
   rapport.resume.pourcentage = rapport.resume.total > 0 ? Math.round((rapport.resume.ok / rapport.resume.total) * 100) : 0;
-  rapport.resume.status = rapport.resume.ko === 0 ? 'TOUS LES TESTS PASSENT - CONFORME AUX TEXTES DE LOI' : rapport.resume.ko + ' TEST(S) NON CONFORME(S)';
+  rapport.resume.status = rapport.resume.ko === 0 ? 'TOUS LES TESTS TECHNIQUES PASSENT' : rapport.resume.ko + ' TEST(S) NON CONFORME(S)';
   console.log('[QA Niveau 1] ' + rapport.resume.ok + '/' + rapport.resume.total + ' (' + rapport.resume.pourcentage + '%)');
   res.json(rapport);
 });
@@ -621,6 +621,13 @@ app.get('/api/qa/cas-reels', (req, res) => {
     if (att.conduite_continue_max !== undefined && r.details_jours && r.details_jours[0]) {
       var ccm = r.details_jours[0].conduite_continue_max_min;
       check('Conduite continue max (min)', att.conduite_continue_max, ccm, ccm === att.conduite_continue_max);
+    }
+    if (att.repos_continu_min !== undefined) {
+      const repos = r.infractions.filter(i => /Repos journalier insuffisant/.test(i.regle));
+      check('Une alerte de repos', 1, repos.length, repos.length === 1);
+      const alerte = repos[0] || {};
+      check('Repos continu (min)', att.repos_continu_min, alerte.repos_continu_min, alerte.repos_continu_min === att.repos_continu_min);
+      check('Classe de cette alerte', att.classe_repos, alerte.classe, alerte.classe === att.classe_repos);
     }
     if (att.repos_estime_min !== undefined && r.details_jours && r.details_jours[0]) {
       var re = parseFloat(r.details_jours[0].repos_estime_h);
@@ -821,18 +828,18 @@ app.get('/api/qa/cas-reels', (req, res) => {
   // Amplitude 16h, repos = 24-16 = 8h, manque 1h sous 9h reduit = 4e
   testerCas('CAT-D', 'CAS 14 - Repos 8h (4e classe, manque 60min)',
     'Amplitude 16h, repos 8h. Manque 1h sur 9h minimum. 4e classe.',
-    '2025-03-10;04:00;04:30;T\n2025-03-10;04:30;09:00;C\n2025-03-10;09:00;09:45;P\n2025-03-10;09:45;13:45;C\n2025-03-10;13:45;14:30;P\n2025-03-10;14:30;17:00;C\n2025-03-10;17:00;18:00;D\n2025-03-10;18:00;20:00;T',
+    '2025-03-10;04:00;04:30;T\n2025-03-10;04:30;09:00;C\n2025-03-10;09:00;09:45;P\n2025-03-10;09:45;13:45;C\n2025-03-10;13:45;14:30;P\n2025-03-10;14:30;17:00;C\n2025-03-10;17:00;18:00;D\n2025-03-10;18:00;20:00;T\n2025-03-11;04:00;05:00;T',
     'REGULIER', 'FR',
-    { infractions_contiennent: ['epos'], classe_contient: ['4e'], repos_estime_max: 9 }
+    { repos_continu_min: 480, classe_repos: '4e classe', infractions_contiennent: ['epos'], classe_contient: ['4e'], repos_estime_max: 9 }
   );
 
   // CAS 15 - Repos 5h30 (5e classe, manque 210min > 150min)
   // Amplitude 18h30, repos = 24-18.5 = 5.5h, manque 3h30 = 210min > 150 = 5e
   testerCas('CAT-D', 'CAS 15 - Repos 5h30 (5e classe, manque 210min)',
     'Journee massive 18h30 activite. Repos 5h30. Manque 210min > 150min. 5e classe.',
-    '2025-03-10;03:30;04:00;T\n2025-03-10;04:00;08:30;C\n2025-03-10;08:30;09:00;P\n2025-03-10;09:00;13:00;C\n2025-03-10;13:00;13:30;P\n2025-03-10;13:30;17:30;C\n2025-03-10;17:30;18:00;D\n2025-03-10;18:00;22:00;T',
+    '2025-03-10;03:30;04:00;T\n2025-03-10;04:00;08:30;C\n2025-03-10;08:30;09:00;P\n2025-03-10;09:00;13:00;C\n2025-03-10;13:00;13:30;P\n2025-03-10;13:30;17:30;C\n2025-03-10;17:30;18:00;D\n2025-03-10;18:00;22:00;T\n2025-03-11;03:30;04:30;T',
     'REGULIER', 'FR',
-    { infractions_contiennent: ['epos'], classe_contient: ['5e'], amende_min: 1500, repos_estime_max: 6 }
+    { repos_continu_min: 330, classe_repos: '5e classe', infractions_contiennent: ['epos'], classe_contient: ['5e'], amende_min: 1500, repos_estime_max: 6 }
   );
 
   // ========================================

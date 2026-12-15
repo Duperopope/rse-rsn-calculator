@@ -22,6 +22,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
+const { estimateDailyRest } = require('./server/daily-rest');
 const registerDiagnosticRoutes = require('./server/diagnostic-routes');
 const fs = require('fs');
 const { version: APP_VERSION } = require('./package.json');
@@ -693,7 +694,8 @@ function parseCSVLigne(ligne, numeroLigne) {
   // Validation et parsing de la date
   const dateRegex = /^(\d{4})-(\d{2})-(\d{2})$/;
   const dateMatch = dateStr.match(dateRegex);
-  if (!dateMatch) {
+  const day = new Date(dateStr + 'T00:00:00Z');
+  if (!dateMatch || !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== dateStr) {
     erreurs.push("Ligne " + numeroLigne + " : date invalide '" + dateStr + "'. Format attendu : AAAA-MM-JJ");
     return { activite: null, erreurs };
   }
@@ -702,22 +704,16 @@ function parseCSVLigne(ligne, numeroLigne) {
   const heureRegex = /^(\d{2}):(\d{2})$/;
   const debutMatch = heureDebut.match(heureRegex);
   const finMatch = heureFin.match(heureRegex);
-  if (!debutMatch || !finMatch) {
+  if (!debutMatch || !finMatch || Number(debutMatch[1]) > 23 || Number(debutMatch[2]) > 59 ||
+      (heureFin !== '24:00' && (Number(finMatch[1]) > 23 || Number(finMatch[2]) > 59))) {
     erreurs.push("Ligne " + numeroLigne + " : heure invalide. Format attendu : HH:MM");
     return { activite: null, erreurs };
   }
 
-  const debut = new Date(dateStr + "T" + heureDebut + ":00");
-  const fin = new Date(dateStr + "T" + heureFin + ":00");
-
-  // Gerer le cas ou l'heure de fin est le lendemain (ex: 23:00 -> 02:00)
-  let dureeMin;
-  if (fin <= debut) {
-    dureeMin = ((24 * 60) - (debut.getHours() * 60 + debut.getMinutes())) + (fin.getHours() * 60 + fin.getMinutes());
-  } else {
-    dureeMin = (fin.getTime() - debut.getTime()) / (1000 * 60);
-  }
-
+  // L'heure civile du CSV ne doit pas dépendre du fuseau du serveur.
+  const debut = Number(debutMatch[1]) * 60 + Number(debutMatch[2]);
+  const fin = Number(finMatch[1]) * 60 + Number(finMatch[2]);
+  const dureeMin = fin - debut + (fin < debut ? 1440 : 0);
   if (dureeMin <= 0) {
     erreurs.push("Ligne " + numeroLigne + " : duree calculee invalide (" + dureeMin + " min)");
     return { activite: null, erreurs };
@@ -1209,7 +1205,8 @@ function analyseMultiSemaines(detailsJours, joursMap, joursTries, typeService, e
 }
 
 function analyserCSV(csvTexte, typeService, codePays, equipage) {
-  // v7.6.0 : Selection des regles par type de service
+  // Même valeur de repli que la route d’analyse, y compris en diagnostic.
+  if (!getRegles(typeService)) typeService = 'SLO';
   const R = getRegles(typeService);
   const RC = REGLES_COMMUN;
   equipage = equipage || 'solo';
@@ -1274,7 +1271,7 @@ function analyserCSV(csvTexte, typeService, codePays, equipage) {
     const traverseMinuit = activitesJourBrut.some(a => a.heure_fin.localeCompare(a.heure_debut) < 0);
     const estServiceNuit = traverseMinuit || (aActiviteApres20h && aActiviteAvant8h);
 
-    const activitesJour = activitesJourBrut.sort((a, b) => {
+    const activitesJour = activitesJourBrut.slice().sort((a, b) => {
       if (estServiceNuit) {
         // Service de nuit : les heures >= 12h viennent en premier
         const hA = parseInt(a.heure_debut.split(':')[0]);
@@ -1711,85 +1708,13 @@ function analyserCSV(csvTexte, typeService, codePays, equipage) {
     //   >= 11h consecutives = repos normal (Art.8 par.2)
     const estJourReposCompletCSV = activitesJour.length === 1 && (activitesJour[0].type === 'repos' || activitesJour[0].type === 'pause') && activitesJour[0].heure_debut === '00:00' && (activitesJour[0].heure_fin === '24:00' || activitesJour[0].heure_fin === '23:59');
 
-    // Calcul du repos inter-journalier REEL:
-    // = (24h - heure fin derniere activite conduite/travail du jour)
-    //   + (heure debut premiere activite conduite/travail du jour suivant)
-    // Les pauses/repos < 3h entre activites NE COMPTENT PAS comme repos journalier
     const totalActiviteHorsPause = estJourReposCompletCSV ? 0 : (conduiteJour + travailJour + dispoJour);
-    const totalActiviteJour = estJourReposCompletCSV ? 0 : (conduiteJour + travailJour + dispoJour + pauseJour);
-
-    let reposInterJourH = 24; // Par defaut (premier jour ou jour de repos complet)
-    if (!estJourReposCompletCSV && totalActiviteHorsPause > 0) {
-      // Heure de fin de la derniere activite de travail/conduite de CE jour
-      const finJourH = (function() {
-        var maxFin = 0;
-        activitesJour.forEach(function(a) {
-          if (a.type !== 'pause' && a.type !== 'repos' && a.type !== 'ferry') {
-            var parts = a.heure_fin.split(':');
-            var fH = parseInt(parts[0]) + parseInt(parts[1]) / 60;
-            if (fH > maxFin) maxFin = fH;
-          }
-        });
-        return maxFin;
-      })();
-
-      // Heure de debut de la premiere activite de travail/conduite du jour SUIVANT
-      var debutSuivantH = -1; // -1 = pas de jour suivant connu
-      if (idxJour + 1 < joursTries.length) {
-        var dateSuivant = joursTries[idxJour + 1];
-        var actsSuivant = joursMap[dateSuivant] || [];
-        var minDeb = 24;
-        actsSuivant.forEach(function(a) {
-          if (a.type !== 'pause' && a.type !== 'repos' && a.type !== 'ferry') {
-            var parts = a.heure_debut.split(':');
-            var dH = parseInt(parts[0]) + parseInt(parts[1]) / 60;
-            if (dH < minDeb) minDeb = dH;
-          }
-        });
-        debutSuivantH = minDeb;
-      }
-
-      // Repos inter-journalier reel (fin jour N -> debut jour N+1)
-      var reposInterJourBrut;
-      if (debutSuivantH >= 0) {
-        reposInterJourBrut = (24 - finJourH) + debutSuivantH;
-      } else {
-        reposInterJourBrut = 24 - finJourH;
-      }
-      // Repos intra-periode 24h (CE 561/2006 Art.8 + Art.4 par.g)
-      // = 24h - (conduite + travail + dispo). Pause exclue (meme symbole tachy)
-      var reposIntraPeriodeH = (24 * 60 - totalActiviteHorsPause) / 60;
-      // Prendre le MAX des deux estimations
-      reposInterJourH = Math.max(reposInterJourBrut, reposIntraPeriodeH);
-
-      // Verifier aussi le plus long bloc consecutif INTRA-jour
-      // (pour detecter les repos fractionnes 3h+9h)
-      var blocsReposIntra = [];
-      var triees = activitesJour.slice().sort(function(a, b) { return a.heure_debut.localeCompare(b.heure_debut); });
-      for (var bi = 0; bi < triees.length - 1; bi++) {
-        var finAct = parseInt(triees[bi].heure_fin.split(':')[0]) * 60 + parseInt(triees[bi].heure_fin.split(':')[1]);
-        var debNext = parseInt(triees[bi + 1].heure_debut.split(':')[0]) * 60 + parseInt(triees[bi + 1].heure_debut.split(':')[1]);
-        var gap = debNext - finAct;
-        if (gap > 0) blocsReposIntra.push(gap);
-      }
-      // Ajouter le bloc de fin de journee (apres derniere activite)
-      var dernFinMin = parseInt(triees[triees.length - 1].heure_fin.split(':')[0]) * 60 + parseInt(triees[triees.length - 1].heure_fin.split(':')[1]);
-      var blocFinJour = 1440 - dernFinMin;
-      if (blocFinJour > 0) blocsReposIntra.push(blocFinJour);
-      // Ajouter le bloc de debut de journee (avant premiere activite)
-      var premDebMin = parseInt(triees[0].heure_debut.split(':')[0]) * 60 + parseInt(triees[0].heure_debut.split(':')[1]);
-      if (premDebMin > 0) blocsReposIntra.push(premDebMin);
-
-      // Le plus long bloc intra-jour (en heures)
-      var maxBlocIntraH = blocsReposIntra.length > 0 ? Math.max.apply(null, blocsReposIntra) / 60 : 0;
-
-      // Utiliser le MAX entre repos inter-jour et plus long bloc intra-jour
-      // Car un repos de 11h en milieu de journee (ex: 08:00-19:00 libre) est valide
-      if (maxBlocIntraH > reposInterJourH) reposInterJourH = maxBlocIntraH;
-    }
-
-    const reposEstimeMin = reposInterJourH * 60;
-    const reposEstime = reposEstimeMin; // Compat avec le reste du code
+    const totalActiviteJour = totalActiviteHorsPause + pauseJour;
+    const nextDate = joursTries[idxJour + 1];
+    const consecutive = nextDate && Date.parse(nextDate) - Date.parse(dateJour) === 86400000;
+    const nextDay = consecutive ? joursMap[nextDate].slice().sort((a, b) => a.heure_debut.localeCompare(b.heure_debut)) : [];
+    const restMinutes = estimateDailyRest(activitesJour, nextDay, equipage);
+    const reposInterJourH = restMinutes / 60;
     const seuilReposIntraJourH = equipage === "double" ? R.MULTI_REPOS_JOURNALIER_MIN_H : REGLES_SLO.REPOS_JOURNALIER_REDUIT_H;
 
     if (!estJourReposCompletCSV && totalActiviteHorsPause > 0 && reposInterJourH < seuilReposIntraJourH) {
@@ -1798,7 +1723,8 @@ function analyserCSV(csvTexte, typeService, codePays, equipage) {
         infractionsJour.push({
           regle: "Repos journalier insuffisant (CE 561/2006 Art.8 + R3312-28)",
           limite: seuilReposIntraJourH + "h minimum (reduit)",
-          constate: reposInterJourH.toFixed(1) + "h (fin " + Math.floor(24 - ((24 - (totalActiviteHorsPause/60)))) + "h -> debut J+1)",
+          date: dateJour, repos_continu_min: restMinutes,
+          constate: reposInterJourH.toFixed(1) + "h de repos continu estimé",
           depassement: "Manque " + manqueH.toFixed(1) + "h",
           classe: "5e classe",
           amende: amendeObj('5e classe')
@@ -1808,7 +1734,8 @@ function analyserCSV(csvTexte, typeService, codePays, equipage) {
         infractionsJour.push({
           regle: "Repos journalier insuffisant (CE 561/2006 Art.8 + R3312-28)",
           limite: seuilReposIntraJourH + "h minimum (reduit)",
-          constate: reposInterJourH.toFixed(1) + "h (inter-journalier)",
+          date: dateJour, repos_continu_min: restMinutes,
+          constate: reposInterJourH.toFixed(1) + "h de repos continu estimé",
           depassement: "Manque " + manqueH.toFixed(1) + "h",
           classe: "4e classe",
           amende: amendeObj("4e classe")
@@ -1886,6 +1813,7 @@ totalConduiteMin += conduiteJour;
          })()
         : "N/A",
       conduite_continue_max_min: maxConduiteContinue,
+      repos_continu_min: restMinutes,
       repos_estime_h: estJourReposCompletCSV ? "24.0" : (totalActiviteHorsPause > 0 ? reposInterJourH.toFixed(1) : "24.0"),
       repos_cumule_heures: totalActiviteJour === 0 ? 24 : (totalActiviteJour <= pauseJour ? 24 : Math.max(0, (24 * 60 - totalActiviteJour) / 60)),
       travail_nuit_min: travailNuitMin,
@@ -1964,72 +1892,9 @@ totalConduiteMin += conduiteJour;
   }
   console.log("[v7.20.1] Jours travailles: " + joursTravailles.length + "/" + detailsJours.length);
 
-  if (joursTravailles.length >= 2) {
-    const reposInterJours = [];
-    for (let i = 0; i < joursTravailles.length - 1; i++) {
-      const jourActuel = joursTravailles[i];
-      const jourSuivant = joursTravailles[i + 1];
+  // Le calcul journalier borne déjà le repos à la reprise du lendemain.
+  // Une deuxième comparaison compterait deux fois la même interruption.
 
-      const finActuel = jourActuel.activites.slice().sort(function(a, b) { return a.heure_fin.localeCompare(b.heure_fin); }).pop();
-      const debutSuivant = jourActuel.activites.slice().sort(function(a, b) { return a.heure_debut.localeCompare(b.heure_debut); })[0];
-      // Correction: debutSuivant doit venir du jour SUIVANT, pas actuel
-      const debutSuivantCorr = jourSuivant.activites.slice().sort(function(a, b) { return a.heure_debut.localeCompare(b.heure_debut); })[0];
-      if (!finActuel || !debutSuivantCorr) continue;
-
-      const finH = parseInt(finActuel.heure_fin.split(":")[0]) * 60 + parseInt(finActuel.heure_fin.split(":")[1]);
-      const debutH = parseInt(debutSuivantCorr.heure_debut.split(":")[0]) * 60 + parseInt(debutSuivantCorr.heure_debut.split(":")[1]);
-
-      const d1 = new Date(jourActuel.date + "T00:00:00");
-      const d2 = new Date(jourSuivant.date + "T00:00:00");
-      const joursEcart = Math.round((d2 - d1) / (24 * 60 * 60 * 1000));
-
-      const reposMin = (joursEcart * 24 * 60) - finH + debutH;
-      const reposH = reposMin / 60;
-
-      reposInterJours.push({
-        entre: jourActuel.date + " -> " + jourSuivant.date,
-        repos_h: reposH,
-        repos_min: reposMin,
-        jours_ecart: joursEcart
-      });
-
-      // Verifier repos journalier minimum
-      const seuilReposMinH = equipage === "double" ? R.MULTI_REPOS_JOURNALIER_MIN_H : REGLES_SLO.REPOS_JOURNALIER_REDUIT_H;
-      if (reposH < seuilReposMinH && joursEcart <= 1) {
-        // Repos insuffisant seulement entre jours CONSECUTIFS (pas entre ven->lun)
-        const manqueH = seuilReposMinH - reposH;
-        const manqueMin = manqueH * 60;
-        if (manqueMin > 150) {
-          infractions.push({
-            regle: "Repos journalier insuffisant (CE 561/2006 Art.8 + R3312-28)",
-            limite: seuilReposMinH + "h minimum (reduit)",
-            constate: reposH.toFixed(1) + "h entre " + jourActuel.date + " et " + jourSuivant.date,
-            depassement: "Manque " + manqueH.toFixed(1) + "h",
-            classe: "5e classe",
-            amende: amendeObj("5e classe")
-          });
-          amendeEstimee += SANCTIONS.classe_5.amende_max;
-        } else {
-          infractions.push({
-            regle: "Repos journalier insuffisant (CE 561/2006 Art.8 + R3312-28)",
-            limite: seuilReposMinH + "h minimum (reduit)",
-            constate: reposH.toFixed(1) + "h entre " + jourActuel.date + " et " + jourSuivant.date,
-            depassement: "Manque " + manqueH.toFixed(1) + "h",
-            classe: "4e classe",
-            amende: amendeObj("4e classe")
-          });
-          amendeEstimee += SANCTIONS.classe_4.amende_forfaitaire;
-        }
-      } else if (reposH < REGLES_SLO.REPOS_JOURNALIER_NORMAL_H && reposH >= seuilReposMinH && joursEcart <= 1) {
-        avertissements.push({
-          regle: "Repos journalier reduit inter-jours",
-          message: "Repos de " + reposH.toFixed(1) + "h entre " + jourActuel.date + " et " + jourSuivant.date + " (norme " + REGLES_SLO.REPOS_JOURNALIER_NORMAL_H + "h, reduit admis " + seuilReposMinH + "h, max 3x entre 2 repos hebdo)"
-        });
-      }
-    }
-  }
-
-  // ============================================================
   // v7.20.1 : Verification repos HEBDOMADAIRE refactoree
   // Utilise joursTravailles pour calculer les vrais repos entre jours de travail
   // Les weekends (R 00:00-24:00) sont inclus dans le calcul du repos
@@ -2164,7 +2029,7 @@ totalConduiteMin += conduiteJour;
   return {
     score,
     resume: infractions.length === 0
-      ? "Aucune infraction detectee. Activite conforme a la reglementation."
+      ? "Aucune infraction détectée dans les activités analysées."
       : infractions.length + " infraction(s) detectee(s) sur " + joursTries.length + " jour(s) analyses.",
     type_service: typeService,
     equipage: equipage || 'solo',
@@ -2215,13 +2080,21 @@ app.post('/api/analyze', expensiveLimiter, (req, res) => {
 
     console.log("[ANALYSE] Type service: " + typeServiceValide + ", Pays: " + paysValide + ", Equipage: " + equipageValide + ", Lignes CSV: " + csv.split('\n').length);
 
-    const resultat = corrigerResultat(analyserCSV(csv, typeServiceValide, paysValide, equipageValide));
+    const analyse = analyserCSV(csv, typeServiceValide, paysValide, equipageValide);
+    if (!analyse.details_jours.length || analyse.erreurs_analyse.length) {
+      return res.status(400).json({ error: analyse.erreurs_analyse[0] || 'Aucune activité valide dans le CSV.' });
+    }
+    const resultat = corrigerResultat(analyse);
 
     // Multi-conducteur: analyser CSV conducteur 2 si present
     let resultat2 = null;
     if (equipageValide === "double" && csv2 && csv2.trim().length > 0) {
       console.log("[ANALYSE] Conducteur 2 detecte, analyse separee...");
-      resultat2 = corrigerResultat(analyserCSV(csv2.trim(), typeServiceValide, paysValide, equipageValide));
+      const analyse2 = analyserCSV(csv2.trim(), typeServiceValide, paysValide, equipageValide);
+      if (!analyse2.details_jours.length || analyse2.erreurs_analyse.length) {
+        return res.status(400).json({ error: 'Conducteur 2 — ' + (analyse2.erreurs_analyse[0] || 'Aucune activité valide.') });
+      }
+      resultat2 = corrigerResultat(analyse2);
       resultat2.conducteur = 2;
     }
     resultat.conducteur = 1;
@@ -2246,7 +2119,7 @@ app.post('/api/analyze', expensiveLimiter, (req, res) => {
 
     // v7.20.2 FIX-07b : Resume post fix-engine (nombre reel d'infractions)
     resultat.resume = resultat.infractions.length === 0
-      ? 'Aucune infraction detectee. Activite conforme a la reglementation.'
+      ? 'Aucune infraction détectée dans les activités analysées.'
       : resultat.infractions.length + ' infraction(s) detectee(s) sur ' + (resultat.details_jours ? resultat.details_jours.length : '?') + ' jour(s) analyses.';
 
     res.json(resultat);
@@ -2397,13 +2270,14 @@ app.get('*', (req, res) => {
 });
 
 // Demarrage du serveur
-app.listen(PORT, () => {
+const host = process.env.FIMO_HOST || (process.env.RENDER === 'true' || process.env.RENDER_SERVICE_ID ? '0.0.0.0' : '127.0.0.1');
+app.listen(PORT, host, () => {
   console.log("");
   console.log("============================================");
   console.log("  FIMO Check v" + APP_VERSION);
   console.log("  Auteur : Samir Medjaher");
   console.log("  Serveur demarre sur le port " + PORT);
-  console.log("  http://localhost:" + PORT);
+  console.log("  http://" + host + ":" + PORT);
   console.log("============================================");
   console.log("");
 });

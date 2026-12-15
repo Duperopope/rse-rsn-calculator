@@ -9,7 +9,10 @@ for name in ('journee', 'charge'):
     with fitz.open(root / (name + '.pdf')) as doc:
         text = '\n'.join(page.get_text() for page in doc)
         assert 'Conduite totale' in text if name == 'journee' else 'JOUR-60' in text
+        if name == 'journee':
+            assert 'MARCHANDISES' in text and 'Pays : BE' in text and 'Aucune infraction détectée' in text
         if name == 'charge':
+            assert 'Infractions détectées' in text and 'TEST-AVERTISSEMENT' in text
             assert 'TEST-FIN-TITRE.' in text
             assert '(suite)' in text
             for i in range(60):

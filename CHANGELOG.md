@@ -1,5 +1,14 @@
 # Changelog
 
+## v7.25.3 (2026-12-15)
+
+- Calcul du repos continu entre les activités et contrôle de la reprise du lendemain. Les alertes ne sont plus comptées deux fois.
+- Rejet des jours, heures et fichiers invalides avant affichage du score. Les six diagnostics internes sont vérifiés en intégration continue.
+- Navigation clavier dans l’historique et les onglets, indication des limites du calcul et prise en compte des mouvements réduits.
+- Première ouverture hors connexion après installation, sans mise en cache des analyses.
+- Rapport PDF paginé, service et pays issus de l’analyse et tests de rapports longs.
+- Distribution locale avec interface compilée et guide de démarrage.
+
 ## v7.8.0 (2026-02-14)
 ### Export PDF professionnel
 - **Nouveau module** : pdf-generator.js (pdfkit v0.17.2)

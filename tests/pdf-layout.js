@@ -24,8 +24,8 @@ async function render(name, data) {
 }
 (async()=>{
  const day={date:'2026-01-01',conduite_h:2,travail_h:3,pause_h:1,amplitude_estimee_h:6,repos_estime_h:12,infractions:[]};
- const short=await render('journee',{score:100,statistiques:{conduite_totale_h:0},details_jours:[day]});
+ const short=await render('journee',{score:100,type_service:'MARCHANDISES',pays:'BE',statistiques:{conduite_totale_h:0},details_jours:[day]});
  assert.equal(short,1);
- const long=await render('charge',{score:50,details_jours:Array.from({length:60},(_,i)=>({...day,date:'JOUR-'+(i+1),infractions:[{regle:'OBSERVATION-'+i+' '+ 'Texte fictif pour vérifier le retour à la ligne et la pagination. '.repeat(i===28?180:8)}]})),infractions:[{regle:'Titre fictif suffisamment long pour se poursuivre sur plusieurs lignes dans la colonne réservée aux observations du rapport',classe:'Test',message:'Message distinct sous le titre. TEST-FIN-TITRE.'}],avertissements:[{regle:'TEST-AVERTISSEMENT',message:'Observation fictive.'}]});
+ const long=await render('charge',{score:98,details_jours:Array.from({length:60},(_,i)=>({...day,date:'JOUR-'+(i+1),infractions:[{regle:'OBSERVATION-'+i+' '+ 'Texte fictif pour vérifier le retour à la ligne et la pagination. '.repeat(i===28?180:8)}]})),infractions:[{regle:'Titre fictif suffisamment long pour se poursuivre sur plusieurs lignes dans la colonne réservée aux observations du rapport',classe:'Test',message:'Message distinct sous le titre. TEST-FIN-TITRE.'}],avertissements:[{regle:'TEST-AVERTISSEMENT',message:'Observation fictive.'}]});
  assert(long>2);
 })().catch(err=>{console.error(err);process.exitCode=1;});

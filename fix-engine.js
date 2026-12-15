@@ -61,6 +61,11 @@ function phase1(detailsJours) {
     var cH = parseNum(j.conduite_h);
     var tH = parseNum(j.travail_h);
     var activite = cH + tH;
+    if (Number.isFinite(j.repos_continu_min)) {
+      // Ne pas remplacer un intervalle chronologique par une somme de pauses.
+      if (j.repos_continu_min === 1440 && activite === 0) repos++;
+      continue;
+    }
     if (activite < 0.5) {
       j.repos_estime_h = '24.0';
       j._fix_repos = 'jour_repos_complet';
@@ -208,7 +213,7 @@ function phase4(infractions, derogConduite, derogTravail, detailsJours, typeServ
     if (!retire && PATTERNS.DEROGATION_10H.test(regle)) {
       retire = true; raison = 'ancien_fixengine';
     }
-    if (!retire && PATTERNS.REPOS_JOURNALIER.test(regle)) {
+    if (!retire && PATTERNS.REPOS_JOURNALIER.test(regle) && !Number.isFinite(inf.repos_continu_min)) {
       var constate = parseNum(inf.constate);
       if (constate < 1) { retire = true; raison = 'faux_positif_0h'; }
       // Filtrer aussi les repos entre 1h et 5h : ce sont souvent des estimations

@@ -7,7 +7,7 @@ const puppeteer = require('puppeteer-core');
 const axe = require('axe-core');
 
 const PORT = 3100;
-const BASE = 'http://localhost:' + PORT;
+const BASE = 'http://127.0.0.1:' + PORT;
 let server;
 let browser;
 const watchdog = setTimeout(() => {
@@ -80,7 +80,7 @@ function request(pathname, options) {
   options = options || {};
   return new Promise((resolve, reject) => {
     const req = http.request({
-      hostname: 'localhost',
+      hostname: '127.0.0.1',
       port: PORT,
       path: pathname,
       method: options.method || 'GET',
@@ -182,6 +182,39 @@ async function main() {
   });
   assert(oversized.status === 413, 'payload JSON au-dela de la limite refuse en 413');
 
+  // Détecter aussi les échecs renvoyés dans une réponse HTTP 200.
+  for (const [route, minimum] of [['',56], ['/cas-reels',25], ['/limites',21],
+    ['/robustesse',29], ['/avance',18], ['/multi-semaines',18]]) {
+    const report = await request('/api/qa' + route);
+    const { resume } = JSON.parse(report.body);
+    assert(report.status === 200 && resume.total >= minimum && resume.ok === resume.total,
+      '/api/qa' + route + ' — ' + resume.ok + '/' + resume.total);
+  }
+  async function analyse(body) {
+    const data = JSON.stringify(body);
+    const response = await request('/api/analyze', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: data
+    });
+    return { status: response.status, data: JSON.parse(response.body) };
+  }
+  const csv = '2026-03-10;04:00;09:00;T\n2026-03-10;09:00;10:30;P\n2026-03-10;10:30;20:00;T';
+  for (const [reprise, minutes] of [['04:00',480], ['01:00',300], ['07:00',480]]) {
+    const { data, status } = await analyse({ csv: csv + '\n2026-03-11;' + reprise + ';08:00;C' });
+    const alerts = data.infractions.filter(i => /Repos journalier insuffisant/.test(i.regle));
+    assert(status === 200 && alerts.length === 1 && alerts[0].repos_continu_min === minutes &&
+      Number(data.details_jours[0].repos_estime_h) === minutes / 60,
+      'une seule alerte et repos continu de ' + minutes + ' min pour une reprise à ' + reprise);
+  }
+  const duo = await analyse({ csv, equipage: 'double' });
+  assert(duo.data.details_jours[0].repos_continu_min === 840, 'fenêtre de 30 h pour le double équipage');
+  const night = await analyse({ csv: '2026-03-10;21:00;00:30;C\n2026-03-10;00:30;01:30;P\n2026-03-10;01:30;04:00;C' });
+  assert(night.data.details_jours[0].repos_continu_min === 1020, 'repos continu après minuit');
+  for (const invalid of ['2026-02-30;06:00;07:00;C', '2026-03-10;25:01;07:00;T',
+    '2026-03-10;07:00;07:00;C', 'date;debut;fin;type', csv + '\nligne invalide']) {
+    assert((await analyse({ csv: invalid })).status === 400, 'CSV invalide sans score trompeur');
+  }
+  assert((await analyse({ csv, csv2: 'invalide', equipage: 'double' })).status === 400,
+    'second CSV invalide signalé');
   const browserPath = findBrowser();
   assert(Boolean(browserPath), 'navigateur Chrome/Chromium disponible pour E2E');
 

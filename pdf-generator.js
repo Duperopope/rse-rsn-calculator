@@ -28,18 +28,6 @@ var COLORS = {
   border: '#ccccdd'
 };
 
-function getScoreColor(score) {
-  if (score >= 90) return COLORS.accent;
-  if (score >= 70) return COLORS.orange;
-  return COLORS.red;
-}
-
-function getScoreLabel(score) {
-  if (score >= 90) return 'Conforme';
-  if (score >= 70) return 'Attention requise';
-  return 'Non conforme';
-}
-
 function formatMinutes(min) {
   if (typeof min !== 'number' || isNaN(min)) return '-';
   var h = Math.floor(min / 60);
@@ -79,7 +67,7 @@ function genererRapportPDF(resultat, options) {
     info: {
       Title: 'Rapport FIMO Check - Analyse temps de conduite',
       Author: 'FIMO Check v' + APP_VERSION,
-      Subject: 'Synthese des resultats fournis par FIMO Check',
+      Subject: 'Synthèse des résultats fournis par FIMO Check',
       Creator: 'FIMO Check - Samir Medjaher'
     }
   });
@@ -94,8 +82,8 @@ function genererRapportPDF(resultat, options) {
   var equipage = resultat.equipage || 'solo';
   var fixEngine = resultat._fix_engine || null;
   var details = resultat.details_jours || [];
-  var typeService = options.typeService || 'REGULIER';
-  var pays = options.pays || 'FR';
+  var typeService = resultat.type_service || options.typeService || 'Non précisé';
+  var pays = resultat.pays || options.pays || 'Non précisé';
   
   // ========================================
   // EN-TETE
@@ -104,7 +92,7 @@ function genererRapportPDF(resultat, options) {
   doc.text('RAPPORT FIMO CHECK', 50, 50, { align: 'center', width: pageWidth });
   
   doc.fontSize(11).font('Helvetica').fillColor(COLORS.gray);
-  doc.text('Conformite temps de conduite - Transport routier de personnes', 50, 78, { align: 'center', width: pageWidth });
+  doc.text('Temps de conduite et de repos - Rapport pédagogique', 50, 78, { align: 'center', width: pageWidth });
   
   doc.moveDown(0.5);
   drawHorizontalLine(doc, doc.y, pageWidth);
@@ -115,18 +103,19 @@ function genererRapportPDF(resultat, options) {
   var heureRapport = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   
   doc.fontSize(9).font('Helvetica').fillColor(COLORS.gray);
-  doc.text('Date du rapport : ' + dateRapport + ' a ' + heureRapport, 50, doc.y);
-  doc.text('Periode analysee : ' + (periode || 'Non specifiee'), 50, doc.y + 2);
-  doc.text('Type de service : ' + typeService + ' | Pays : ' + pays + ' | Equipage : ' + equipage, 50, doc.y + 2);
-  doc.text('Jours analyses : ' + details.length + ' | Generateur : FIMO Check v' + APP_VERSION, 50, doc.y + 2);
+  doc.text('Date du rapport : ' + dateRapport + ' à ' + heureRapport, 50, doc.y);
+  doc.text('Période analysée : ' + (periode || 'Non précisée'), 50, doc.y + 2);
+  doc.text('Type de service : ' + typeService + ' | Pays : ' + pays + ' | Équipage : ' + equipage, 50, doc.y + 2);
+  doc.text('Jours analysés : ' + details.length + ' | Générateur : FIMO Check v' + APP_VERSION, 50, doc.y + 2);
   
   doc.moveDown(1);
   
   // ========================================
   // SCORE PRINCIPAL
   // ========================================
-  var scoreColor = getScoreColor(score);
-  var scoreLabel = getScoreLabel(score);
+  var review = avertissements.length > 0 || score < 90;
+  var scoreColor = infractions.length ? COLORS.red : review ? COLORS.orange : COLORS.accent;
+  var scoreLabel = infractions.length ? 'Infractions détectées' : review ? 'Points à vérifier' : 'Aucune infraction détectée';
   var scoreY = doc.y;
   
   // Fond du bloc score
@@ -145,10 +134,10 @@ function genererRapportPDF(resultat, options) {
   
   if (amende > 0) {
     doc.fontSize(11).font('Helvetica-Bold').fillColor(COLORS.red);
-    doc.text('Amende estimee : ' + amende.toLocaleString('fr-FR') + ' EUR', 200, scoreY + 46);
+    doc.text('Amende estimée : ' + amende.toLocaleString('fr-FR') + ' EUR', 200, scoreY + 46);
   } else {
     doc.fontSize(11).font('Helvetica-Bold').fillColor(COLORS.accent);
-    doc.text('Aucune amende', 200, scoreY + 46);
+    doc.text('Aucune amende estimée', 200, scoreY + 46);
   }
   
   doc.y = scoreY + 80;
@@ -166,7 +155,7 @@ function genererRapportPDF(resultat, options) {
       ['Conduite totale', (stats.conduite_totale_h || 0) + 'h'],
       ['Autre travail', (stats.travail_autre_total_h || 0) + 'h'],
       ['Pauses', (stats.pause_totale_h || 0) + 'h'],
-      ['Disponibilite', (stats.disponibilite_totale_h || 0) + 'h'],
+      ['Disponibilité', (stats.disponibilite_totale_h || 0) + 'h'],
       ['Moy. conduite/jour', (stats.moyenne_conduite_jour_h || 0) + 'h'],
       ['Moy. travail/jour', (stats.moyenne_travail_total_jour_h || 0) + 'h']
     ];
@@ -432,7 +421,7 @@ function genererRapportPDF(resultat, options) {
   // ========================================
   checkPageBreak(doc, 145);
   doc.fontSize(9).font('Helvetica-Bold').fillColor(COLORS.primary);
-  doc.text('REFERENCES REGLEMENTAIRES', 50, doc.y);
+  doc.text('RÉFÉRENCES RÉGLEMENTAIRES', 50, doc.y);
   doc.moveDown(0.2);
   
   doc.fontSize(7).font('Helvetica').fillColor(COLORS.gray);
@@ -448,8 +437,8 @@ function genererRapportPDF(resultat, options) {
   doc.moveDown(0.3);
   
   doc.fontSize(7).font('Helvetica-Oblique').fillColor(COLORS.lightGray);
-  doc.text('Ce rapport est genere automatiquement par FIMO Check v' + APP_VERSION + '.', 50, doc.y, { align: 'center', width: pageWidth });
-  doc.text('Il ne constitue pas un document officiel et ne remplace pas l\'avis d\'un expert en reglementation sociale.', 50, doc.y + 1, { align: 'center', width: pageWidth });
+  doc.text('Les repos sont estimés. Rapport généré automatiquement par FIMO Check v' + APP_VERSION + '.', 50, doc.y, { align: 'center', width: pageWidth });
+  doc.text('Il ne constitue pas un document officiel et ne remplace pas l\'avis d\'un expert en réglementation sociale.', 50, doc.y + 1, { align: 'center', width: pageWidth });
   doc.text('Auteur : Samir Medjaher | https://rse-rsn-calculator.onrender.com', 50, doc.y + 1, { align: 'center', width: pageWidth });
   
   var pages = doc.bufferedPageRange();
