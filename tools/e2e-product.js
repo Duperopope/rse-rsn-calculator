@@ -463,20 +463,41 @@ async function main() {
   assert(Boolean(await corruptedPage.$('[data-tour="header"]')), 'stockage local corrompu ne bloque pas le chargement');
   await corruptedPage.close();
 
-  const swReady = await page.evaluate(async () => {
-    if (!('serviceWorker' in navigator)) return false;
-    const registration = await navigator.serviceWorker.ready;
-    return Boolean(registration && registration.active);
+  // A separate browser context proves the first install, without warm HTTP caches.
+  const offlineContext = await browser.createBrowserContext();
+  const offlinePage = await offlineContext.newPage();
+  await offlinePage.goto(BASE + '/api/health');
+  await offlinePage.evaluate(async () => {
+    await caches.open('another-application');
+    const old = await caches.open('fimo-check-obsolete-test');
+    await old.put('/obsolete.js', new Response('old'));
   });
-  assert(swReady, 'service worker actif');
-  await page.reload({ waitUntil: 'networkidle0' });
-  const swControlled = await page.evaluate(() => Boolean(navigator.serviceWorker && navigator.serviceWorker.controller));
-  assert(swControlled, 'page controlee par le service worker');
-  await page.setOfflineMode(true);
-  await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
-  assert(Boolean(await page.$('[data-tour="header"]')), 'app shell disponible hors ligne');
-  await page.setOfflineMode(false);
-  await page.reload({ waitUntil: 'networkidle0' });
+  await offlinePage.goto(BASE, { waitUntil: 'networkidle0' });
+  await offlinePage.evaluate(() => navigator.serviceWorker.ready);
+  await offlinePage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  const installed = await offlinePage.evaluate(async () => {
+    const names = await caches.keys();
+    const active = names.find(name => name.startsWith('fimo-check-'));
+    const cache = await caches.open(active);
+    const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
+    return { names, paths };
+  });
+  assert(installed.names.includes('another-application'), 'activation preserve les caches etrangers');
+  assert(!installed.names.includes('fimo-check-obsolete-test'), 'activation retire seulement les anciens caches FIMO');
+  assert(installed.paths.some(path => path.endsWith('.js')) && installed.paths.some(path => path.endsWith('.css')), 'premiere installation precache les fichiers Vite');
+  assert(!installed.paths.some(path => path.startsWith('/api/')), 'aucune API dans le cache');
+  const networkSession = await offlinePage.createCDPSession();
+  await networkSession.send('Network.clearBrowserCache');
+  await offlinePage.setCacheEnabled(false);
+  await offlinePage.setOfflineMode(true);
+  await offlinePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+  await offlinePage.waitForSelector('[data-tour="header"]', { timeout: 10000 });
+  assert(true, 'premier chargement hors ligne fonctionne sans cache HTTP');
+  const apiUnavailable = await offlinePage.evaluate(async () => {
+    try { await fetch('/api/health'); return false; } catch { return true; }
+  });
+  assert(apiUnavailable, 'API indisponible hors ligne sans reponse mise en cache');
+  await offlineContext.close();
 
   await browser.close();
   browser = null;
