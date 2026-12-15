@@ -93,3 +93,8 @@
   .scoreCircleMini { width:58px; height:58px; font-size:1.1rem; }
   .conducteurTabs button { padding:8px; font-size:.91rem; }
 }
+
+.demoEntry{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 22px;margin-bottom:22px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card);}
+.demoEntry strong{font-size:1rem;}.demoEntry p{margin:5px 0 0;color:var(--text-secondary);font-size:.88rem;}
+.demoEntry a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:var(--accent);font-weight:800;white-space:nowrap;}
+@media(max-width:480px){.demoEntry{align-items:flex-start;flex-direction:column;gap:8px;padding:16px;}.demoEntry a{align-self:flex-end;}}

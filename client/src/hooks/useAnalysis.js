@@ -5,10 +5,10 @@ import { API_URL } from '../config/constants.js';
  * Hook pour lancer l'analyse CSV via POST /api/analyze
  * @returns {{ analyser: Function, resultat: Object|null, erreur: string|null, chargement: boolean }}
  */
-export function useAnalysis() {
+export function useAnalysis({ persist = true } = {}) {
   const [resultat, setResultat] = useState(() => {
     try {
-      const saved = sessionStorage.getItem('fimo_resultat');
+      const saved = persist ? sessionStorage.getItem('fimo_resultat') : null;
       return saved ? JSON.parse(saved) : null;
     } catch (e) { return null; }
   });
@@ -16,6 +16,7 @@ export function useAnalysis() {
 
   function setResultatPersist(data) {
     setResultat(data);
+    if (!persist) return;
     try {
       if (data) sessionStorage.setItem('fimo_resultat', JSON.stringify(data));
       else sessionStorage.removeItem('fimo_resultat');

@@ -2,7 +2,18 @@
 
 Préparez une journée de conduite, repérez les pauses et les périodes de repos, puis exportez une synthèse en PDF. FIMO Check est un outil pédagogique pour les conducteurs et les formateurs.
 
-**v7.26.0** · [Essayer en ligne](https://rse-rsn-calculator.onrender.com/) · [Télécharger la version locale](https://github.com/Duperopope/rse-rsn-calculator/releases/tag/v7.26.0) · [Voir les contrôles](https://github.com/Duperopope/rse-rsn-calculator/actions/workflows/ci.yml)
+**v7.27.0** · [Essayer en ligne](https://rse-rsn-calculator.onrender.com/) · [Télécharger la version locale](https://github.com/Duperopope/rse-rsn-calculator/releases/tag/v7.27.0) · [Voir les contrôles](https://github.com/Duperopope/rse-rsn-calculator/actions/workflows/ci.yml)
+
+## Essayer en une minute
+
+Ouvrez l’[essai guidé](https://rse-rsn-calculator.onrender.com/#demo), également accessible depuis **Essai guidé** au-dessus de la feuille.
+
+1. Observez la journée fictive : 4 h 30 de conduite, une pause, puis 3 h de conduite.
+2. Cliquez sur **Calculer cet exemple** avec une pause de 30 minutes. Le vrai moteur renvoie son bilan.
+3. Choisissez **Essayer avec 45 minutes**, puis relancez le calcul et comparez les résultats. Le bilan détaillé reste accessible.
+4. **Reprendre ma feuille** retrouve votre travail tel que vous l’avez laissé. **Recommencer l’essai** permet de refaire le parcours.
+
+L’essai est facultatif : aucun tutoriel ne s’ouvre automatiquement à la première visite. Il n’importe aucune donnée personnelle, ne remplace aucune saisie, ne modifie ni l’historique ni le dernier résultat enregistré. Le calcul transmet uniquement cet exemple fictif au serveur après votre clic ; il nécessite une connexion. Le hash `#demo` fonctionne aussi dans l’installation locale : [essai local](http://127.0.0.1:3001/#demo). Il n’embarque aucune donnée dans le lien.
 
 ## Faire une première analyse
 
@@ -27,7 +38,7 @@ Consultez les [articles 4 et 8 du règlement européen](https://eur-lex.europa.e
 
 ## Exécuter la version locale
 
-Installez Node.js 22 avec npm. Extrayez **FIMO-Check-7.26.0.zip** dans un dossier dédié et ouvrez un terminal à côté de `package.json`.
+Installez Node.js 22 avec npm. Extrayez **FIMO-Check-7.27.0.zip** dans un dossier dédié et ouvrez un terminal à côté de `package.json`.
 
 ```sh
 npm ci --omit=dev

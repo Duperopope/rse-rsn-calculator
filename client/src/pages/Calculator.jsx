@@ -230,6 +230,10 @@ export default function Calculator() {
       historiqueCount={getUnseenCount(entries.length)} onToggleHistorique={() => setShowHistory(true)}
       onStartTour={() => { if (archived) clearAnalysis(); setTab('saisie'); setShowTour(true); }}/>
     <main className={styles.main}>
+      <section className={styles.demoEntry} aria-label="Découvrir FIMO Check">
+        <div><strong>Votre premier bilan en une minute</strong><p>Un exemple fictif, sans toucher à votre feuille.</p></div>
+        <a href="#demo">Essai guidé <Icon name="arrow" size={18}/></a>
+      </section>
       <ParametresPanel typeService={typeService} onTypeServiceChange={change(setTypeService)}
         pays={pays} onPaysChange={change(setPays)} equipage={equipage}
         onEquipageChange={change(value => { setDriver(1); setDay(0); setEquipage(value); })}

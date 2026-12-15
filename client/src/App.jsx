@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import GuidedDemo from './pages/GuidedDemo.jsx';
 import Calculator from './pages/Calculator.jsx';
 import './styles/global.css';
 
@@ -17,5 +18,17 @@ import './styles/global.css';
  * @author Samir Medjaher
  */
 export default function App() {
-  return <Calculator />;
+  const [demo,setDemo] = useState(() => window.location.hash === '#demo');
+  useEffect(() => {
+    const update = () => {
+      const active=window.location.hash === '#demo';
+      setDemo(active);
+      if(!active)requestAnimationFrame(()=>document.getElementById('saisie')?.focus());
+    };
+    window.addEventListener('hashchange',update);
+    return ()=>window.removeEventListener('hashchange',update);
+  },[]);
+  // Keep the real workspace mounted: unsaved CSV, options and selected day survive.
+  return <><div hidden={demo}><Calculator /></div>{demo&&<GuidedDemo />}</>;
+
 }
