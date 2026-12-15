@@ -15,9 +15,9 @@ export const EURO = '€';
 // Types d'activite tachygraphe
 export const TYPES_ACTIVITE = [
   { code: 'C', label: 'Conduite', couleur: '#4CAF50', icone: 'conduite' },
-  { code: 'T', label: 'Autre tache', couleur: '#2196F3', icone: 'tache' },
-  { code: 'D', label: 'Disponibilite', couleur: '#FF9800', icone: 'disponibilite' },
-  { code: 'P', label: 'Pause / Repos', couleur: '#9C27B0', icone: 'pause' },
+  { code: 'T', label: 'Autre tâche', couleur: '#2196F3', icone: 'tache' },
+  { code: 'D', label: 'Disponibilité', couleur: '#FF9800', icone: 'disponibilite' },
+  { code: 'P', label: 'Pause', couleur: '#9C27B0', icone: 'pause' },
   { code: 'R', label: 'Repos', couleur: '#607D8B', icone: 'repos' },
   { code: 'O', label: 'Hors champ (OUT)', couleur: '#795548', icone: 'out' },
   { code: 'F', label: 'Ferry / Train', couleur: '#00BCD4', icone: 'ferry' }
@@ -25,11 +25,11 @@ export const TYPES_ACTIVITE = [
 
 // Types de service (CE 561/2006 Art.4)
 export const TYPES_SERVICE = [
-  { code: 'REGULIER', label: 'Ligne urbaine', short: 'Urbain', detail: 'Trajets en ville, arrets fixes' },
-  { code: 'OCCASIONNEL', label: 'Tourisme / Occasionnel', short: 'Tourisme', detail: 'Sorties, voyages, evenements' },
+  { code: 'REGULIER', label: 'Ligne urbaine', short: 'Urbain', detail: 'Trajets en ville, arrêts fixes' },
+  { code: 'OCCASIONNEL', label: 'Tourisme / Occasionnel', short: 'Tourisme', detail: 'Sorties, voyages, événements' },
   { code: 'MARCHANDISES', label: 'Poids lourd', short: 'Poids lourd', detail: 'Transport de marchandises' },
   { code: 'INTERURBAIN', label: 'Longue distance', short: 'Long trajet', detail: 'Lignes entre villes' },
-  { code: 'SLO', label: 'Librement organise', short: 'Libre', detail: 'Service librement organise (SLO)' }
+  { code: 'SLO', label: 'Librement organisé', short: 'Libre', detail: 'Service librement organisé (SLO)' }
 ];
 
 // Pays supportes
@@ -46,29 +46,29 @@ export const PAYS_LISTE = [
   { code: 'AT', label: 'Autriche', drapeau: '🇦🇹' },
   { code: 'PL', label: 'Pologne', drapeau: '🇵🇱' },
   { code: 'RO', label: 'Roumanie', drapeau: '🇷🇴' },
-  { code: 'GR', label: 'Grece', drapeau: '🇬🇷' },
+  { code: 'GR', label: 'Grèce', drapeau: '🇬🇷' },
   { code: 'BG', label: 'Bulgarie', drapeau: '🇧🇬' },
-  { code: 'CZ', label: 'Tchequie', drapeau: '🇨🇿' },
+  { code: 'CZ', label: 'Tchéquie', drapeau: '🇨🇿' },
   { code: 'HU', label: 'Hongrie', drapeau: '🇭🇺' },
-  { code: 'SE', label: 'Suede', drapeau: '🇸🇪' },
+  { code: 'SE', label: 'Suède', drapeau: '🇸🇪' },
   { code: 'DK', label: 'Danemark', drapeau: '🇩🇰' },
   { code: 'FI', label: 'Finlande', drapeau: '🇫🇮' },
   { code: 'IE', label: 'Irlande', drapeau: '🇮🇪' },
   { code: 'LU', label: 'Luxembourg', drapeau: '🇱🇺' },
   { code: 'HR', label: 'Croatie', drapeau: '🇭🇷' },
   { code: 'SK', label: 'Slovaquie', drapeau: '🇸🇰' },
-  { code: 'SI', label: 'Slovenie', drapeau: '🇸🇮' },
-  { code: 'NO', label: 'Norvege', drapeau: '🇳🇴' },
+  { code: 'SI', label: 'Slovénie', drapeau: '🇸🇮' },
+  { code: 'NO', label: 'Norvège', drapeau: '🇳🇴' },
   { code: 'MA', label: 'Maroc', drapeau: '🇲🇦' },
   { code: 'TN', label: 'Tunisie', drapeau: '🇹🇳' },
-  { code: 'DZ', label: 'Algerie', drapeau: '🇩🇿' },
+  { code: 'DZ', label: 'Algérie', drapeau: '🇩🇿' },
   { code: 'TR', label: 'Turquie', drapeau: '🇹🇷' }
 ];
 
 // Templates de journees types (pre-remplissage formulaire)
 export const TEMPLATES = {
   journeeType: {
-    label: 'Journee type (8h)',
+    label: 'Journée type',
     activites: [
       { debut: '06:00', fin: '06:15', type: 'T' },
       { debut: '06:15', fin: '10:45', type: 'C' },
@@ -78,7 +78,7 @@ export const TEMPLATES = {
     ]
   },
   journeeLongue: {
-    label: 'Journee longue (10h derog)',
+    label: 'Journée longue',
     activites: [
       { debut: '05:00', fin: '05:15', type: 'T' },
       { debut: '05:15', fin: '09:45', type: 'C' },

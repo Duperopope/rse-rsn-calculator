@@ -143,6 +143,8 @@ async function main() {
   const health = await request('/api/health');
   assert(health.status === 200, 'health endpoint repond 200');
   assert(Boolean(health.headers['content-security-policy']), 'CSP presente');
+  assert(!health.headers['content-security-policy'].includes('upgrade-insecure-requests'),
+    'ouverture du ZIP en HTTP local sans redirection forcée des ressources vers HTTPS');
   assert(!health.headers['x-powered-by'], 'X-Powered-By absent');
 
   // The app keeps its CSP; Puppeteer bypasses it only so axe-core can be injected by DevTools.
@@ -235,8 +237,8 @@ async function main() {
   await page.evaluateOnNewDocument(() => {
     try {
       localStorage.setItem('rse_onboarding_done', 'true');
-      if (!localStorage.getItem('rse_theme')) {
-        localStorage.setItem('rse_theme', 'dark');
+      if (!localStorage.getItem('rse_theme_choice')) {
+        localStorage.setItem('rse_theme_choice', 'dark');
       }
     } catch (_) {
       // about:blank and opaque documents may deny storage before navigation.
@@ -255,7 +257,7 @@ async function main() {
   });
   assert(contrastRatio(darkThemeColors.color, darkThemeColors.background) >= 4.5, 'contraste texte principal dark >= 4.5:1');
 
-  const paramsButton = await page.$('button[aria-label="Modifier les parametres"]');
+  const paramsButton = await page.$('button[aria-label="Modifier les paramètres"]');
   assert(Boolean(paramsButton), 'panneau parametres accessible');
   await paramsButton.click();
   await page.waitForSelector('#pays-reglementation');
@@ -272,8 +274,8 @@ async function main() {
   assert(layout.hasServiceLabel && layout.hasCountryLabel, 'selecteurs associes a leurs labels');
   await assertNoSeriousA11yViolations(page, 'accessibilite ecran de saisie mobile');
 
-  const templateClicked = await clickByText(page, 'button', 'Journee type');
-  assert(templateClicked, 'template Journee type cliquable');
+  const templateClicked = await clickByText(page, 'button', 'Journée type');
+  assert(templateClicked, 'template Journée type cliquable');
   await page.waitForFunction(() => {
     const selectedTemplate = Array.from(document.querySelectorAll('[data-tour="templates"] button'))
       .some((button) => button.getAttribute('aria-pressed') === 'true');
@@ -294,11 +296,20 @@ async function main() {
   assert(formTargets.rows >= 2, 'activites du template presentes dans le formulaire');
   assert(formTargets.templateHeights.every((h) => h >= 44), 'cibles tactiles des templates >= 44px');
 
+  const beforeReplacement = await page.evaluate(() => JSON.parse(localStorage.getItem('rse_jours')));
+  assert(await clickByText(page, '[data-tour="templates"] button', 'Journée longue'), 'autre modèle applicable aux horaires existants');
+  await page.waitForFunction(() => document.querySelector('input[type="time"]').value === '05:00');
+  assert(await clickByText(page, '[role="status"] button', 'Annuler'), 'remplacement des horaires annulable');
+  await page.waitForFunction(expected => localStorage.getItem('rse_jours') === expected, {}, JSON.stringify(beforeReplacement));
+  const restoredTimes = await page.$$eval('input[type="time"]', nodes => nodes.map(node => node.value));
+  const originalTimes = beforeReplacement[0].activites.flatMap(activity => [activity.debut, activity.fin]);
+  assert(JSON.stringify(restoredTimes) === JSON.stringify(originalTimes), 'annulation restitue tous les horaires visibles et sauvegardés');
+
   await page.waitForFunction(() => {
-    const b = document.querySelector('button[aria-label="Analyser la conformite"]');
+    const b = document.querySelector('button[aria-label="Analyser la conformité"]');
     return b && !b.disabled;
   }, { timeout: 15000 });
-  await page.click('button[aria-label="Analyser la conformite"]');
+  await page.click('button[aria-label="Analyser la conformité"]');
 
   await page.waitForFunction(() => document.body.innerText.includes('Score FIMO'), { timeout: 30000 });
   assert(true, 'analyse UI terminee et score affiche');
@@ -306,20 +317,37 @@ async function main() {
   const resultState = await page.evaluate(() => ({
     session: sessionStorage.getItem('fimo_resultat'),
     selectedResults: Array.from(document.querySelectorAll('[role="tab"]'))
-      .some((el) => el.textContent.includes('Resultats') && el.getAttribute('aria-selected') === 'true'),
+      .some((el) => el.textContent.includes('Résultats') && el.getAttribute('aria-selected') === 'true'),
     historyCount: (() => {
       try { return JSON.parse(localStorage.getItem('rse_rsn_historique') || '[]').length; }
       catch (_) { return -1; }
     })()
   }));
   assert(Boolean(resultState.session), 'resultat persiste en session');
-  assert(resultState.selectedResults, 'onglet Resultats selectionne apres analyse');
+  assert(resultState.selectedResults, 'onglet Résultats selectionne apres analyse');
   assert(resultState.historyCount >= 1, 'analyse ajoutee a historique');
+  const exactDurations = await page.evaluate(() => {
+    const report = JSON.parse(sessionStorage.getItem('fimo_resultat'));
+    function display(label) {
+      const node = Array.from(document.querySelectorAll('#resultats span')).find(span => span.textContent === label);
+      return node?.nextElementSibling?.textContent;
+    }
+    return { day: report.details_jours[0], stats: report.statistiques,
+      driving: display('Conduite totale'), breaks: display('Pauses'),
+      averageDriving: display('Moy. conduite/jour'), averageWork: display('Moy. travail/jour') };
+  });
+  assert(exactDurations.day.conduite_min === 450 && exactDurations.day.pause_min === 45 &&
+    exactDurations.stats.conduite_totale_min === 450 && exactDurations.stats.pause_totale_min === 45,
+    'journée type conserve 450 minutes de conduite et 45 minutes de pause dans le bilan');
+  assert(exactDurations.driving === '7 h 30' && exactDurations.breaks === '45 min' &&
+    exactDurations.averageDriving === '7 h 30' && exactDurations.averageWork === '8 h',
+    'bilan et moyennes affichent les minutes exactes de la journée type');
+
   await page.focus('[role="tab"][aria-selected="true"]');
   await page.keyboard.press('ArrowLeft');
   assert(await page.evaluate(() => document.activeElement.textContent.trim() === 'Saisie' && document.activeElement.getAttribute('aria-selected') === 'true'), 'fleche gauche active et focalise Saisie');
   await page.keyboard.press('End');
-  assert(await page.evaluate(() => document.activeElement.textContent.trim() === 'Resultats' && document.activeElement.getAttribute('aria-selected') === 'true'), 'Fin active et focalise Resultats');
+  assert(await page.evaluate(() => document.activeElement.textContent.trim() === 'Résultats' && document.activeElement.getAttribute('aria-selected') === 'true'), 'Fin active et focalise Résultats');
 
 
   const pdfProbe = await page.evaluate(async () => {
@@ -344,7 +372,7 @@ async function main() {
   await sleep(650);
   await assertNoSeriousA11yViolations(page, 'accessibilite ecran de resultats mobile');
 
-  const scoreSelector = '[role="button"][aria-label="Afficher ou masquer le detail du resultat"]';
+  const scoreSelector = '[role="button"][aria-label="Afficher ou masquer le détail du résultat"]';
   const scoreEl = await page.$(scoreSelector);
   assert(Boolean(scoreEl), 'score detail accessible comme controle clavier');
   const beforeExpanded = await page.$eval(scoreSelector, (el) => el.getAttribute('aria-expanded'));
@@ -419,7 +447,7 @@ async function main() {
   const desktop = await page.evaluate(() => ({
     theme: document.documentElement.getAttribute('data-theme'),
     hasDesktopAnalyze: Array.from(document.querySelectorAll('button'))
-      .some((b) => b.textContent.includes('Analyser la conformite'))
+      .some((b) => b.textContent.includes('Analyser la conformité'))
   }));
   await assertNoHorizontalOverflow(page, 'aucun debordement horizontal desktop apres reload');
   assert(desktop.theme === 'light', 'theme persiste apres reload');
@@ -506,6 +534,14 @@ async function main() {
     await old.put('/obsolete.js', new Response('old'));
   });
   await offlinePage.goto(BASE, { waitUntil: 'networkidle0' });
+  const firstVisit = await offlinePage.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    hasTour: Boolean(document.querySelector('.react-joyride__floater')),
+    hasInput: Boolean(document.querySelector('[data-tour="input"]')),
+    preference: localStorage.getItem('rse_theme_choice')
+  }));
+  assert(firstVisit.theme === 'light' && !firstVisit.preference, 'première visite adopte le thème clair sans préférence préexistante');
+  assert(!firstVisit.hasTour && firstVisit.hasInput, 'première visite ouvre directement la saisie sans guide bloquant');
   await offlinePage.evaluate(() => navigator.serviceWorker.ready);
   await offlinePage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   const installed = await offlinePage.evaluate(async () => {
@@ -519,6 +555,7 @@ async function main() {
   assert(!installed.names.includes('fimo-check-obsolete-test'), 'activation retire seulement les anciens caches FIMO');
   assert(installed.paths.some(path => path.endsWith('.js')) && installed.paths.some(path => path.endsWith('.css')), 'premiere installation precache les fichiers Vite');
   assert(!installed.paths.some(path => path.startsWith('/api/')), 'aucune API dans le cache');
+  assert(installed.paths.includes('/manrope.woff2') && installed.paths.includes('/route.webp'), 'police Manrope et illustration de route précachées dès la première visite');
   const networkSession = await offlinePage.createCDPSession();
   await networkSession.send('Network.clearBrowserCache');
   await offlinePage.setCacheEnabled(false);
@@ -526,6 +563,19 @@ async function main() {
   await offlinePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
   await offlinePage.waitForSelector('[data-tour="header"]', { timeout: 10000 });
   assert(true, 'premier chargement hors ligne fonctionne sans cache HTTP');
+  const offlineAssets = await offlinePage.evaluate(async () => {
+    const face = new FontFace('FimoOfflineProbe', 'url(/manrope.woff2)');
+    await face.load();
+    const illustration = new Image();
+    illustration.src = '/route.webp';
+    await illustration.decode();
+    await document.fonts.ready;
+    return { font: face.status, fontApplied: getComputedStyle(document.body).fontFamily.includes('Manrope'),
+      imageWidth: illustration.naturalWidth, imageHeight: illustration.naturalHeight };
+  });
+  assert(offlineAssets.font === 'loaded' && offlineAssets.fontApplied && offlineAssets.imageWidth > 0 && offlineAssets.imageHeight > 0,
+    'Manrope et illustration décodées hors ligne après suppression du cache HTTP');
+
   const apiUnavailable = await offlinePage.evaluate(async () => {
     try { await fetch('/api/health'); return false; } catch { return true; }
   });

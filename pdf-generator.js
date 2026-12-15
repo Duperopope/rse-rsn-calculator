@@ -16,25 +16,28 @@ var APP_VERSION = require('./package.json').version;
 
 // Couleurs du theme
 var COLORS = {
-  primary: '#1a1a2e',
+  primary: '#102c55',
   accent: '#08795b',
   red: '#b52828',
   orange: '#956000',
-  gray: '#666666',
-  lightGray: '#595969',
+  gray: '#405572',
+  lightGray: '#465c78',
   white: '#ffffff',
   black: '#000000',
-  bgLight: '#f5f5fa',
-  border: '#ccccdd'
+  bgLight: '#f1f6fd',
+  border: '#c5d7ee'
 };
 
-function formatMinutes(min) {
-  if (typeof min !== 'number' || isNaN(min)) return '-';
-  var h = Math.floor(min / 60);
-  var m = Math.round(min % 60);
-  if (h === 0) return m + ' min';
-  if (m === 0) return h + 'h';
-  return h + 'h' + (m < 10 ? '0' : '') + m;
+function formatDuration(source, key) {
+  const minutes = source[key + '_min'];
+  if (!Number.isFinite(minutes)) {
+    const hours = source[key + '_h'];
+    return hours != null && Number.isFinite(Number(hours))
+      ? Number(hours).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' h' : '-';
+  }
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60), m = total % 60;
+  return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min';
 }
 
 function drawHorizontalLine(doc, y, width) {
@@ -88,11 +91,13 @@ function genererRapportPDF(resultat, options) {
   // ========================================
   // EN-TETE
   // ========================================
+  doc.roundedRect(50, 50, 7, 42, 3).fill('#1655cf');
   doc.fontSize(22).font('Helvetica-Bold').fillColor(COLORS.primary);
-  doc.text('RAPPORT FIMO CHECK', 50, 50, { align: 'center', width: pageWidth });
-  
+  doc.text('Bilan de conduite', 70, 50, { width: pageWidth - 20 });
+  doc.fontSize(15).fillColor('#1655cf');
+  doc.text('FIMO Check', 50, 54, { width: pageWidth, align: 'right' });
   doc.fontSize(11).font('Helvetica').fillColor(COLORS.gray);
-  doc.text('Temps de conduite et de repos - Rapport pédagogique', 50, 78, { align: 'center', width: pageWidth });
+  doc.text('Temps de conduite et de repos  /  Rapport pédagogique', 70, 79, { width: pageWidth - 20 });
   
   doc.moveDown(0.5);
   drawHorizontalLine(doc, doc.y, pageWidth);
@@ -119,7 +124,7 @@ function genererRapportPDF(resultat, options) {
   var scoreY = doc.y;
   
   // Fond du bloc score
-  doc.roundedRect(50, scoreY, pageWidth, 70, 8).fillColor('#f0f0f8').fill();
+  doc.roundedRect(50, scoreY, pageWidth, 70, 8).fillColor('#eaf3ff').fill();
   
   // Score chiffre
   doc.fontSize(36).font('Helvetica-Bold').fillColor(scoreColor);
@@ -130,7 +135,8 @@ function genererRapportPDF(resultat, options) {
   doc.text(scoreLabel, 200, scoreY + 10);
   
   doc.fontSize(10).font('Helvetica').fillColor(COLORS.gray);
-  doc.text(infractions.length + ' infraction(s), ' + avertissements.length + ' avertissement(s)', 200, scoreY + 30);
+  doc.text(infractions.length + ' infraction' + (infractions.length > 1 ? 's' : '') + '  /  ' +
+    avertissements.length + ' avertissement' + (avertissements.length > 1 ? 's' : ''), 200, scoreY + 30);
   
   if (amende > 0) {
     doc.fontSize(11).font('Helvetica-Bold').fillColor(COLORS.red);
@@ -146,18 +152,18 @@ function genererRapportPDF(resultat, options) {
   // STATISTIQUES
   // ========================================
   if (Object.keys(stats).length > 0) {
-    checkPageBreak(doc, 80);
-    doc.fontSize(13).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text('STATISTIQUES GLOBALES', 50, doc.y);
+    checkPageBreak(doc, 136);
+    doc.fontSize(14).font('Helvetica-Bold').fillColor(COLORS.primary);
+    doc.text('Synthèse des horaires', 50, doc.y);
     doc.moveDown(0.3);
     
     var statsData = [
-      ['Conduite totale', (stats.conduite_totale_h || 0) + 'h'],
-      ['Autre travail', (stats.travail_autre_total_h || 0) + 'h'],
-      ['Pauses', (stats.pause_totale_h || 0) + 'h'],
-      ['Disponibilité', (stats.disponibilite_totale_h || 0) + 'h'],
-      ['Moy. conduite/jour', (stats.moyenne_conduite_jour_h || 0) + 'h'],
-      ['Moy. travail/jour', (stats.moyenne_travail_total_jour_h || 0) + 'h']
+      ['Conduite totale', formatDuration(stats, 'conduite_totale')],
+      ['Autre travail', formatDuration(stats, 'travail_autre_total')],
+      ['Pauses', formatDuration(stats, 'pause_totale')],
+      ['Disponibilité', formatDuration(stats, 'disponibilite_totale')],
+      ['Moy. conduite/jour', formatDuration(stats, 'moyenne_conduite_jour')],
+      ['Moy. travail/jour', formatDuration(stats, 'moyenne_travail_total_jour')]
     ];
     
     var colWidth = pageWidth / 3;
@@ -167,15 +173,14 @@ function genererRapportPDF(resultat, options) {
       var col = si % 3;
       var row = Math.floor(si / 3);
       var sx = 50 + (col * colWidth);
-      var sy = startY + (row * 20);
-      
-      doc.fontSize(9).font('Helvetica').fillColor(COLORS.gray);
-      doc.text(statsData[si][0] + ' : ', sx, sy, { continued: true, width: colWidth });
-      doc.font('Helvetica-Bold').fillColor(COLORS.primary);
-      doc.text(statsData[si][1]);
+      var sy = startY + (row * 47);
+      doc.fontSize(10).font('Helvetica').fillColor(COLORS.gray);
+      doc.text(statsData[si][0], sx, sy, { width: colWidth });
+      doc.fontSize(15).font('Helvetica-Bold').fillColor(COLORS.primary);
+      doc.text(statsData[si][1], sx, sy + 14, { width: colWidth });
     }
-    
-    doc.y = startY + (Math.ceil(statsData.length / 3) * 20) + 5;
+
+    doc.y = startY + (Math.ceil(statsData.length / 3) * 47);
     drawHorizontalLine(doc, doc.y, pageWidth);
     doc.moveDown(0.5);
   }
@@ -195,20 +200,20 @@ function genererRapportPDF(resultat, options) {
     var tauxFiltrage = originales > 0 ? Math.round((retirees / originales) * 100) : 0;
     
     doc.fontSize(10).font('Helvetica').fillColor(COLORS.gray);
-    doc.text('Infractions brutes detectees : ' + originales, 70, doc.y);
-    doc.text('Faux positifs retires : ' + retirees + ' (-' + tauxFiltrage + '%)', 70, doc.y + 2);
+    doc.text('Infractions brutes détectées : ' + originales, 70, doc.y);
+    doc.text('Faux positifs retirés : ' + retirees + ' (-' + tauxFiltrage + '%)', 70, doc.y + 2);
     doc.text('Infractions finales retenues : ' + finales, 70, doc.y + 2);
     
     if (fixEngine.repos_corriges > 0) {
-      doc.text('Repos recalcules : ' + fixEngine.repos_corriges, 70, doc.y + 2);
+      doc.text('Repos recalculés : ' + fixEngine.repos_corriges, 70, doc.y + 2);
     }
     
-    // Detail des corrections
+    // Détail des corrections
     var detail = fixEngine.retirees_detail || [];
     if (detail.length > 0) {
       doc.moveDown(0.3);
       doc.fontSize(9).font('Helvetica-Bold').fillColor(COLORS.gray);
-      doc.text('Detail des corrections :', 70, doc.y);
+      doc.text('Détail des corrections :', 70, doc.y);
       
       var raisonsMap = {};
       detail.forEach(function(d) {
@@ -292,7 +297,7 @@ function genererRapportPDF(resultat, options) {
       
       // Reference legale
       if (inf.ref_legale) {
-        doc.fontSize(7).font('Helvetica-Oblique').fillColor(COLORS.lightGray);
+        doc.fontSize(8).font('Helvetica-Oblique').fillColor(COLORS.lightGray);
         doc.text('Ref: ' + inf.ref_legale, 70, doc.y + 1);
       }
       
@@ -336,7 +341,7 @@ function genererRapportPDF(resultat, options) {
   if (details.length > 0 && details.length <= 60) {
     checkPageBreak(doc, 40);
     doc.fontSize(13).font('Helvetica-Bold').fillColor(COLORS.primary);
-    doc.text('DETAIL PAR JOUR (' + details.length + ' jour(s))', 50, doc.y);
+    doc.text('Détail par jour', 50, doc.y);
     doc.moveDown(0.3);
     
     // En-tete tableau
@@ -352,7 +357,7 @@ function genererRapportPDF(resultat, options) {
     ];
     
     // Header
-    doc.fontSize(7).font('Helvetica-Bold').fillColor(COLORS.primary);
+    doc.fontSize(8).font('Helvetica-Bold').fillColor(COLORS.primary);
     cols.forEach(function(c) {
       doc.text(c.label, c.x, tableY, { width: c.width });
     });
@@ -381,9 +386,9 @@ function genererRapportPDF(resultat, options) {
     }
     details.forEach(function(jour) {
       var hasInf = jour.infractions && jour.infractions.length > 0;
-      var values = [jour.date || '-', (jour.conduite_h || 0) + 'h',
-        (jour.travail_h || 0) + 'h', (jour.pause_h || 0) + 'h',
-        (jour.amplitude_estimee_h || 0) + 'h', (jour.repos_estime_h || 0) + 'h',
+      var values = [jour.date || '-', formatDuration(jour, 'conduite'),
+        formatDuration(jour, 'travail'), formatDuration(jour, 'pause'),
+        formatDuration(jour, 'amplitude_estimee'), formatDuration(jour, 'repos_estime'),
         hasInf ? jour.infractions.map(function(i) { return i.regle || '?'; }).join(', ') : 'OK'];
       doc.fontSize(8).font('Helvetica');
       var cells = values.map(function(value, i) { return wrapCell(value, cols[i].width); });
@@ -419,15 +424,15 @@ function genererRapportPDF(resultat, options) {
   // ========================================
   // PIED DE PAGE - SOURCES
   // ========================================
-  checkPageBreak(doc, 145);
+  checkPageBreak(doc, 164);
   doc.fontSize(9).font('Helvetica-Bold').fillColor(COLORS.primary);
-  doc.text('RÉFÉRENCES RÉGLEMENTAIRES', 50, doc.y);
+  doc.text('Références réglementaires', 50, doc.y);
   doc.moveDown(0.2);
   
-  doc.fontSize(7).font('Helvetica').fillColor(COLORS.gray);
+  doc.fontSize(8).font('Helvetica').fillColor(COLORS.gray);
   doc.text('CE 561/2006 - Temps de conduite et repos des conducteurs', 60, doc.y);
   doc.text('  https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32006R0561', 60, doc.y + 1);
-  doc.text('UE 2024/1258 - Modification du reglement CE 561/2006 (transport occasionnel)', 60, doc.y + 3);
+  doc.text('UE 2024/1258 - Modification du règlement CE 561/2006 (transport occasionnel)', 60, doc.y + 3);
   doc.text('  https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:02006R0561-20240522', 60, doc.y + 1);
   doc.text('Code des transports - Art. L3312-1 (travail de nuit)', 60, doc.y + 3);
   doc.text('  https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033021297', 60, doc.y + 1);
@@ -436,7 +441,7 @@ function genererRapportPDF(resultat, options) {
   drawHorizontalLine(doc, doc.y, pageWidth);
   doc.moveDown(0.3);
   
-  doc.fontSize(7).font('Helvetica-Oblique').fillColor(COLORS.lightGray);
+  doc.fontSize(8).font('Helvetica-Oblique').fillColor(COLORS.lightGray);
   doc.text('Les repos sont estimés. Rapport généré automatiquement par FIMO Check v' + APP_VERSION + '.', 50, doc.y, { align: 'center', width: pageWidth });
   doc.text('Il ne constitue pas un document officiel et ne remplace pas l\'avis d\'un expert en réglementation sociale.', 50, doc.y + 1, { align: 'center', width: pageWidth });
   doc.text('Auteur : Samir Medjaher | https://rse-rsn-calculator.onrender.com', 50, doc.y + 1, { align: 'center', width: pageWidth });

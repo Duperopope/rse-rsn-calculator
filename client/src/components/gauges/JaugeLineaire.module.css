@@ -181,3 +181,21 @@
   font-size: 14px;
   flex-shrink: 0;
 }
+
+/* Shared visual language of the detailed instruments. */
+.container { margin:0; padding:10px 0; gap:10px; border-radius:6px; }
+.header { flex-wrap:wrap; gap:4px 12px; }
+.label { font-size:.9rem; font-weight:600; color:var(--text); }
+.texteValeur { font-size:.9rem; font-weight:750; }
+.track,.compact .track { height:7px; background:var(--border); border-radius:4px; }
+.fill[data-status="ok"] { background:var(--success); }
+.fill[data-status="warning"] { background:var(--warning); }
+.fill[data-status="danger"] { background:var(--danger); }
+.expanded { background:var(--bg-input); padding:12px; }
+.details { flex-wrap:wrap; font-size:.85rem; line-height:1.6; }
+.refLine { opacity:1; color:var(--text-secondary); font-size:.8rem; }
+.detailSep,.sanctionSep { opacity:1; }
+.sanctionPreview,.conseil { font-size:.85rem; padding:12px; line-height:1.6; }
+.sanctionPreview { background:var(--danger-dim); color:var(--danger); }
+.conseil { background:var(--bg-input); color:var(--text); }
+@media(prefers-reduced-motion:reduce) { .fill,.details,.sanctionPreview,.conseil { transition:none; animation:none; } }

@@ -422,3 +422,39 @@
     transition: none;
   }
 }
+
+/* Chronology, comfortably readable at the same scale as the form. */
+.container,.dark { color:var(--text); padding:24px 0 0; }
+.vueSelector { gap:6px; margin-bottom:22px; padding:5px; background:var(--bg-input); border-radius:10px; }
+.vueSelectorBtn { min-height:44px; padding:10px; border:0; background:transparent; color:var(--text-secondary); font-size:.9rem; font-weight:650; border-radius:7px; }
+.vueSelectorActive { background:var(--accent); color:#fff; }
+.legende { gap:10px 18px; font-size:.8rem; margin-bottom:16px; }
+.legendeItem { gap:7px; }
+.legendeDot { width:9px; height:9px; border-radius:3px; }
+.echelleHoraire { height:26px; font-size:.75rem; margin:0 5px; }
+.echelleMarque:first-child { transform:none; }
+.track { height:66px; border-radius:8px; margin:0; }
+.bloc { min-width:0; border-radius:3px; top:5px; height:calc(100% - 10px); overflow:hidden; }
+.blocLabel { text-shadow:none; font-size:.8rem; }
+.mobileActivityList { grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:0 22px; margin-top:22px; }
+.mobileActivityButton { grid-template-columns:8px minmax(0,1fr) auto; gap:4px 10px; padding:14px 0; min-height:64px; background:transparent; border:0; border-bottom:1px solid var(--border); border-radius:0; }
+.mobileActivityButton:hover { background:var(--bg-input); }
+.mobileActivityType { font-size:.85rem; }
+.mobileActivityTimes { color:var(--text); font-size:.95rem; font-weight:750; letter-spacing:-.03em; }
+.mobileActivityDuration { grid-column:3; font-size:.75rem; text-align:right; }
+.mobileActivityDot { width:7px; height:7px; border-radius:2px; }
+.tooltip { text-align:left; font-size:.85rem; line-height:1.6; padding:14px; margin:16px 0 0; }
+.semaineHeader { flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.semaineTitle { font-size:1rem; }
+.semaineCounter { font-size:.85rem; }
+.semaineLigne { min-height:60px; padding:10px 5px; gap:10px; border-bottom:1px solid var(--border); }
+.semaineBarre { min-width:0; height:30px; border-radius:4px; }
+.semaineBlocAct { border-radius:2px; }
+.semaineDateNum,.semaineStat { font-size:.8rem; }
+.semaineStats { width:auto; flex-wrap:wrap; max-width:98px; }
+.semaineInfBadge,.semaineAvertBadge { min-width:28px; min-height:28px; border-radius:5px; }
+.semaineFooter { flex-wrap:wrap; gap:8px; padding:14px 0; line-height:1.6; }
+.jourInfBar,.jourAvertBar { padding:14px; margin:16px 0 0; }
+.jourInfText,.jourAvertText { font-size:.85rem; }
+.vueSelectorBtn:focus-visible,.mobileActivityButton:focus-visible,.semaineLigne:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+@media(max-width:400px) { .semaineStats { max-width:64px; } .vueSelectorBtn { font-size:.8rem; padding:10px 4px; } }

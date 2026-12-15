@@ -5,7 +5,7 @@ import { RecommandationList } from './RecommandationList.jsx';
 import { SanctionTable } from './SanctionTable.jsx';
 // import { FixEnginePanel } from './FixEnginePanel.jsx';
 import { TrackingDashboard } from './TrackingDashboard.jsx';
-import { CalendrierSynthese } from './CalendrierSynthese.jsx';
+import { CalendrierSynthese, formatDuree } from './CalendrierSynthese.jsx';
 import styles from './ResultPanel.module.css';
 
 /**
@@ -93,6 +93,24 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
 
   return (
     <div data-tour="results" id="resultats" className={styles.panel}>
+      <header className={styles.reportHeading}>
+        <div><p className={styles.eyebrow}>Votre analyse</p><h2>Bilan de conduite</h2></div>
+        <span className={styles.reportCount}>{details.length} jour{details.length > 1 ? 's' : ''} analysé{details.length > 1 ? 's' : ''}</span>
+      </header>
+      <div className={styles.exportBtns}>
+        {onBack ? (
+          <button className={styles.backBtn} onClick={onBack}>
+            Retour à la saisie
+          </button>
+        ) : null}
+        <button className={styles.pdfBtn} onClick={telechargerPDF} disabled={pdfLoading} aria-busy={pdfLoading}>
+          {pdfLoading ? "Génération…" : "Télécharger le PDF"}
+        </button>
+        <button className={styles.printBtn} onClick={function() { window.print(); }}>
+          Imprimer
+        </button>
+      </div>
+      {pdfErreur ? <p role="alert" className={styles.pdfError}>{pdfErreur}</p> : null}
       {/* Score principal */}
       {compact ? null : (
       <div className={styles.scoreSection}>
@@ -124,12 +142,12 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
       {/* Statistiques globales */}
       {stats.conduite_totale_h ? (
         <div className={styles.statsGrid}>
-          <div className={styles.statItem}><span className={styles.statLabel}>Conduite totale</span><span className={styles.statValue}>{stats.conduite_totale_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Autre travail</span><span className={styles.statValue}>{stats.travail_autre_total_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Pauses</span><span className={styles.statValue}>{stats.pause_totale_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Disponibilité</span><span className={styles.statValue}>{stats.disponibilite_totale_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Moy. conduite/jour</span><span className={styles.statValue}>{stats.moyenne_conduite_jour_h}h</span></div>
-          <div className={styles.statItem}><span className={styles.statLabel}>Moy. travail/jour</span><span className={styles.statValue}>{stats.moyenne_travail_total_jour_h}h</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Conduite totale</span><span className={styles.statValue}>{formatDuree(stats.conduite_totale_min, stats.conduite_totale_h)}</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Autre travail</span><span className={styles.statValue}>{formatDuree(stats.travail_autre_total_min, stats.travail_autre_total_h)}</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Pauses</span><span className={styles.statValue}>{formatDuree(stats.pause_totale_min, stats.pause_totale_h)}</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Disponibilité</span><span className={styles.statValue}>{formatDuree(stats.disponibilite_totale_min, stats.disponibilite_totale_h)}</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Moy. conduite/jour</span><span className={styles.statValue}>{formatDuree(stats.moyenne_conduite_jour_min, stats.moyenne_conduite_jour_h)}</span></div>
+          <div className={styles.statItem}><span className={styles.statLabel}>Moy. travail/jour</span><span className={styles.statValue}>{formatDuree(stats.moyenne_travail_total_jour_min, stats.moyenne_travail_total_jour_h)}</span></div>
         </div>
       ) : null}
 
@@ -207,7 +225,7 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
       {details.length > 0 ? (
         <div className={styles.section}>
           <button className={styles.toggleBtn} aria-expanded={showDetails} aria-controls="resultats-details" onClick={() => setShowDetails(!showDetails)}>
-            {showDetails ? "\u25B2" : "\u25BC"} {details.length} journee{details.length > 1 ? "s" : ""} analysee{details.length > 1 ? "s" : ""}
+            {showDetails ? "\u25B2" : "\u25BC"} {details.length} journée{details.length > 1 ? "s" : ""} analysée{details.length > 1 ? "s" : ""}
           </button>
           {showDetails ? (
             <div id="resultats-details" className={styles.details}>
@@ -223,12 +241,12 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
                       {hasInf ? <span className={styles.detailBadgeDanger}>{jour.infractions.length} inf.</span> : <span className={styles.detailBadgeOk} aria-label="Aucune infraction détectée">{"\u2713"}</span>}
                     </div>
                     <div className={styles.detailGrid}>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Conduite</span><span className={styles.detailStatVal}>{jour.conduite_h}h</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Travail</span><span className={styles.detailStatVal}>{jour.travail_h}h</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Pause</span><span className={styles.detailStatVal}>{jour.pause_h}h</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Amplitude estimée</span><span className={styles.detailStatVal}>{jour.amplitude_estimee_h !== "N/A" ? jour.amplitude_estimee_h + "h" : "-"}</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Cond. max</span><span className={styles.detailStatVal}>{jour.conduite_continue_max_min} min</span></div>
-                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Repos estimé</span><span className={styles.detailStatVal}>{jour.repos_estime_h}h</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Conduite</span><span className={styles.detailStatVal}>{formatDuree(jour.conduite_min, jour.conduite_h)}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Travail</span><span className={styles.detailStatVal}>{formatDuree(jour.travail_min, jour.travail_h)}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Pause</span><span className={styles.detailStatVal}>{formatDuree(jour.pause_min, jour.pause_h)}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Amplitude estimée</span><span className={styles.detailStatVal}>{formatDuree(jour.amplitude_estimee_min, jour.amplitude_estimee_h)}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Cond. max</span><span className={styles.detailStatVal}>{formatDuree(jour.conduite_continue_max_min)}</span></div>
+                      <div className={styles.detailStat}><span className={styles.detailStatLabel}>Repos estimé</span><span className={styles.detailStatVal}>{formatDuree(jour.repos_estime_min, jour.repos_estime_h)}</span></div>
                     </div>
                     {hasInf ? (
                       <div className={styles.detailInf}>
@@ -251,20 +269,6 @@ export function ResultPanel({ resultat, compact = false, onBack = null, onNaviga
       <CalendrierSynthese details={details} />
 
       <SanctionTable />
-      <div className={styles.exportBtns}>
-        {onBack ? (
-          <button className={styles.backBtn} onClick={onBack}>
-            Retour a la saisie
-          </button>
-        ) : null}
-        <button className={styles.pdfBtn} onClick={telechargerPDF} disabled={pdfLoading} aria-busy={pdfLoading}>
-          {pdfLoading ? "Generation..." : "Telecharger PDF"}
-        </button>
-        <button className={styles.printBtn} onClick={function() { window.print(); }}>
-          Imprimer
-        </button>
-      </div>
-      {pdfErreur ? <p role="alert" className={styles.pdfError}>{pdfErreur}</p> : null}
     </div>
   );
 }

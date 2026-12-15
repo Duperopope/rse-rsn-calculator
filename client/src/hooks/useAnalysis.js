@@ -41,12 +41,12 @@ export function useAnalysis() {
       try {
         data = raw ? JSON.parse(raw) : {};
       } catch (parseError) {
-        throw new Error('Reponse serveur invalide');
+        throw new Error('Réponse serveur invalide');
       }
 
       if (!res.ok) {
         if (res.status === 429) {
-          setErreur('Trop de requetes ont ete envoyees. Attendez une minute puis reessayez.');
+          setErreur('Trop de requêtes ont été envoyées. Attendez une minute puis réessayez.');
         } else {
           setErreur(data.error || data.message || 'Erreur serveur (' + res.status + ')');
         }
@@ -54,14 +54,12 @@ export function useAnalysis() {
       }
 
       setResultatPersist(data);
-      // QOL 3: Auto-scroll vers resultats apres analyse
-      setTimeout(() => { const el = document.getElementById("resultats"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
       return data;
     } catch (e) {
       if (e.name === 'AbortError' || e.name === 'TimeoutError') {
-        setErreur('Timeout: le serveur ne repond pas (30s). Verifiez la connexion.');
+        setErreur('Timeout: le serveur ne répond pas (30s). Vérifiez la connexion.');
       } else if (e.message && e.message.includes('fetch')) {
-        setErreur('Impossible de contacter le serveur. Verifiez votre connexion.');
+        setErreur('Impossible de contacter le serveur. Vérifiez votre connexion.');
       } else {
         setErreur('Erreur inattendue: ' + e.message);
       }

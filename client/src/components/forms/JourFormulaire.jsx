@@ -1,316 +1,31 @@
 import React, { useState } from 'react';
 import { TYPES_ACTIVITE, TEMPLATES } from '../../config/constants.js';
-import { IconeActivite } from '../icons/TachyIcons.jsx';
+import { dureeMin as toMin, incH } from '../../utils/time.js';
+import { Icon } from '../icons/Icon.jsx';
 import styles from './JourFormulaire.module.css';
 
-/**
- * Formulaire d'un jour - v7.9.0 Refonte UX
- * - Templates en cartes visuelles cliquables
- * - Selecteur d'activite en boutons avec icones
- * - Resume temps reel par jour
- * @param {Object} jour - { date, activites: [{debut, fin, type}] }
- * @param {number} index
- * @param {Function} onUpdate
- * @param {Function} onRemove
- * @param {Function} onDuplicate
- * @param {boolean} canRemove
- */
+const templateIcons = { journeeType: 'sun', journeeLongue: 'sunset', serviceNuit: 'moon' };
+const typeIcons = { C:'wheel', T:'work', P:'coffee', R:'moon', D:'clock', O:'route', F:'bus' };
+const blank = { type: 'C', debut: '', fin: '' };
 
-function useSwipeDelete(onDelete, threshold = 80) {
-  const startX = React.useRef(0);
-  const startY = React.useRef(0);
-  const currentX = React.useRef(0);
-  const swiping = React.useRef(false);
-  const elRef = React.useRef(null);
-  const isHorizontalSwipe = React.useRef(false);
-  const [revealed, setRevealed] = React.useState(false);
+function duration(activity) {
+  if (!activity.debut || !activity.fin) return '—';
+  const minutes = (toMin(activity.fin) - toMin(activity.debut) + 1440) % 1440;
+  if (minutes < 60) return minutes + ' min';
+  return Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0');
+}
 
-  // Fermer le bouton si on clique ailleurs
-  React.useEffect(function() {
-    if (!revealed) return;
-    function closeOnOutsideTouch(e) {
-      if (elRef.current && !elRef.current.parentElement.contains(e.target)) {
-        setRevealed(false);
-        if (elRef.current) {
-          elRef.current.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-          elRef.current.style.transform = 'translateX(0)';
-        }
-      }
-    }
-    document.addEventListener('touchstart', closeOnOutsideTouch, true);
-    return function() { document.removeEventListener('touchstart', closeOnOutsideTouch, true); };
-  }, [revealed]);
-
-  const handlers = {
-    onTouchStart(e) {
-      startX.current = e.touches[0].clientX;
-      startY.current = e.touches[0].clientY;
-      currentX.current = startX.current;
-      swiping.current = true;
-      isHorizontalSwipe.current = false;
-
-      // Si deja ouvert et on re-touche la ligne, fermer
-      if (revealed) {
-        setRevealed(false);
-        if (elRef.current) {
-          elRef.current.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-          elRef.current.style.transform = 'translateX(0)';
-        }
-        swiping.current = false;
-        return;
-      }
-
-      if (elRef.current) elRef.current.style.transition = 'none';
-    },
-    onTouchMove(e) {
-      if (!swiping.current) return;
-      currentX.current = e.touches[0].clientX;
-      var diffX = Math.abs(currentX.current - startX.current);
-      var diffY = Math.abs(e.touches[0].clientY - startY.current);
-
-      // Ignorer si c est un scroll vertical
-      if (!isHorizontalSwipe.current && diffY > diffX && diffY > 10) {
-        swiping.current = false;
-        if (elRef.current) {
-          elRef.current.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-          elRef.current.style.transform = 'translateX(0)';
-        }
-        return;
-      }
-
-      var diff = currentX.current - startX.current;
-      if (diff < -10 && diffX > diffY) {
-        isHorizontalSwipe.current = true;
-        e.stopPropagation();
-      }
-
-      // Seulement swipe vers la gauche, max -90px (largeur du bouton)
-      if (diff < 0 && elRef.current) {
-        var clamped = Math.max(diff, -90);
-        elRef.current.style.transform = 'translateX(' + clamped + 'px)';
-      }
-    },
-    onTouchEnd(e) {
-      if (!swiping.current) return;
-
-      if (isHorizontalSwipe.current) {
-        e.stopPropagation();
-      }
-
-      swiping.current = false;
-      var diff = currentX.current - startX.current;
-
-      if (elRef.current) {
-        elRef.current.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-        if (diff < -threshold) {
-          // Reveler le bouton : snap a -88px
-          elRef.current.style.transform = 'translateX(-88px)';
-          setRevealed(true);
-          if (navigator.vibrate) navigator.vibrate(10);
-        } else {
-          // Retour
-          elRef.current.style.transform = 'translateX(0)';
-          setRevealed(false);
-        }
-      }
-      currentX.current = 0;
-    }
-  };
-
-  function doDelete() {
-    if (elRef.current) {
-      elRef.current.style.transition = 'transform 0.3s ease, opacity 0.25s ease';
-      elRef.current.style.transform = 'translateX(-100%)';
-      elRef.current.style.opacity = '0';
-    }
-    if (navigator.vibrate) navigator.vibrate(15);
-    setTimeout(onDelete, 300);
+export function JourFormulaire({ jour, index, onUpdate }) {
+  const [backup, setBackup] = useState(null);
+  const [missingTime, setMissingTime] = useState(false);
+  const rows = jour.activites.length ? jour.activites : [blank];
+  function save(activites) {
+    setMissingTime(false);
+    setBackup(null);
+    onUpdate(index, { ...jour, activites });
   }
-
-  return { ref: elRef, handlers: handlers, revealed: revealed, doDelete: doDelete };
-}
-
-/* Mini helper : minutes depuis minuit */
-function toMin(hhmm) {
-  if (!hhmm || !hhmm.includes(':')) return 0;
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-}
-
-function fmtDuree(minutes) {
-  if (minutes <= 0) return '0 min';
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return m + ' min';
-  if (m === 0) return h + 'h';
-  return h + 'h' + String(m).padStart(2, '0');
-}
-
-/* Calcul du resume du jour */
-function resumeJour(activites) {
-  let conduite = 0;
-  let pause = 0;
-  let travail = 0;
-  let premierDebut = null;
-  let dernierFin = null;
-
-  for (const act of activites) {
-    if (!act.debut || !act.fin) continue;
-    let d = toMin(act.fin) - toMin(act.debut);
-    if (d < 0) d += 1440;
-    if (premierDebut === null) premierDebut = toMin(act.debut);
-    dernierFin = toMin(act.fin);
-
-    if (act.type === 'C') { conduite += d; travail += d; }
-    else if (act.type === 'T' || act.type === 'D') { travail += d; }
-    else if (act.type === 'P' || act.type === 'R') { pause += d; }
-  }
-
-  let amplitude = 0;
-  if (premierDebut !== null && dernierFin !== null) {
-    amplitude = dernierFin - premierDebut;
-    if (amplitude < 0) amplitude += 1440;
-  }
-
-  return { conduite, pause, travail, amplitude };
-}
-
-/* Composant carte template */
-function TemplateCard({ templateKey, template, selected, onClick }) {
-  const iconeMap = { journeeType: 'C', journeeLongue: 'C', serviceNuit: 'T' };
-  const couleurMap = { journeeType: '#4CAF50', journeeLongue: '#FF9800', serviceNuit: '#9C27B0' };
-
-  return (
-    <button
-      className={selected ? styles.templateCardActive : styles.templateCard}
-      onClick={onClick}
-      type="button"
-      title={template.label}
-      aria-pressed={selected}
-    >
-      <span className={styles.templateIcon}>
-        <IconeActivite type={iconeMap[templateKey] || 'C'} size={18} color={couleurMap[templateKey] || '#888'} />
-      </span>
-      <span className={styles.templateLabel}>{template.label}</span>
-    </button>
-  );
-}
-
-/* Composant selecteur d'activite en boutons */
-function TypeActiviteSelector({ value, onChange }) {
-  return (
-    <div className={styles.typeSelector}>
-      {TYPES_ACTIVITE.map(t => (
-        <button
-          key={t.code}
-          type="button"
-          className={value === t.code ? styles.typeBtnActive : styles.typeBtn}
-          onClick={() => onChange(t.code)}
-          title={t.label}
-          aria-pressed={value === t.code}
-          style={value === t.code ? { borderColor: t.couleur, background: t.couleur + '18' } : {}}
-        >
-          <IconeActivite type={t.code} size={18} color={value === t.code ? t.couleur : undefined} />
-          <span className={styles.typeBtnLabel}>{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-
-// Sous-composant par ligne d activite (hook legal par instance)
-function ActivityRow({ act, actIdx, jour, typeInfo, chevauchement, duree, showTypeSelector, setShowTypeSelector, updateActivite, supprimerActivite, changeType, fmtDuree, toMin }) {
-  var swipe = useSwipeDelete(function() { supprimerActivite(actIdx); });
-  var disabled = jour.activites.length <= 1;
-
-  return (
-    <React.Fragment>
-      <div className={styles.swipeWrapper}>
-        {/* Bouton Supprimer revele derriere */}
-        <button
-          className={styles.swipeDeleteBtn + (swipe.revealed ? ' ' + styles.swipeDeleteBtnVisible : '')}
-          onClick={disabled ? undefined : swipe.doDelete}
-          disabled={disabled}
-          type="button"
-          aria-label="Supprimer cette activite"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 6h18" stroke="#fff" strokeWidth="2" strokeLinecap="round"/><path d="M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          <span>Supprimer</span>
-        </button>
-
-        <div
-          ref={swipe.ref}
-          {...swipe.handlers}
-          id={'activite-' + actIdx}
-          data-activite-index={actIdx}
-          className={styles.activiteLine + (chevauchement ? ' ' + styles.chevauchement : '')}
-          style={{ '--type-color': typeInfo.couleur + '80' }}
-        >
-          <button
-            type="button"
-            className={styles.activiteTypeBtn}
-            onClick={() => setShowTypeSelector(showTypeSelector === actIdx ? null : actIdx)}
-            style={{ borderColor: typeInfo.couleur + '60', background: typeInfo.couleur + '12' }}
-            title={'Changer le type (actuellement: ' + typeInfo.label + ')'}
-          >
-            <IconeActivite type={act.type} size={20} color={typeInfo.couleur} />
-            <span className={styles.activiteTypeName}>
-              {typeInfo.label}
-            </span>
-          </button>
-
-          <input
-            type="time"
-            className={styles.timeInput}
-            aria-label={'Heure de debut de l activite ' + (actIdx + 1)}
-            value={act.debut}
-            onChange={(e) => updateActivite(actIdx, 'debut', e.target.value)}
-          />
-          <span className={styles.fleche}>&rarr;</span>
-          <input
-            type="time"
-            className={styles.timeInput}
-            aria-label={'Heure de fin de l activite ' + (actIdx + 1)}
-            value={act.fin}
-            onChange={(e) => updateActivite(actIdx, 'fin', e.target.value)}
-          />
-
-          <span className={styles.dureeLabel}>
-            {duree > 0 ? fmtDuree(duree) : ''}
-          </span>
-
-          <button
-            className={styles.deleteActBtn}
-            onClick={() => supprimerActivite(actIdx)}
-            disabled={disabled}
-            title="Supprimer cette activite"
-            type="button"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 6h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><line x1="10" y1="11" x2="10" y2="17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><line x1="14" y1="11" x2="14" y2="17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
-          </button>
-        </div>
-      </div>
-
-      {showTypeSelector === actIdx ? (
-        <div className={styles.typeSelectorWrapper}>
-          <TypeActiviteSelector value={act.type} onChange={(code) => changeType(actIdx, code)} />
-        </div>
-      ) : null}
-    </React.Fragment>
-  );
-}
-
-export function JourFormulaire({ jour, index, onUpdate, onRemove, onDuplicate, canRemove = true }) {
-  const [showTypeSelector, setShowTypeSelector] = useState(null);
-  const [activeTemplate, setActiveTemplate] = useState(null);
-
-  function updateDate(newDate) {
-    onUpdate(index, { ...jour, date: newDate });
-  }
-
   function updateActivite(actIndex, field, value) {
-    const acts = [...jour.activites];
+    const acts = [...rows];
     const old = acts[actIndex];
     const updated = { ...old, [field]: value };
 
@@ -359,172 +74,78 @@ export function JourFormulaire({ jour, index, onUpdate, onRemove, onDuplicate, c
       }
     }
 
-    onUpdate(index, { ...jour, activites: acts });
+    save(acts);
   }
 
-  function changeType(actIndex, newType) {
-    updateActivite(actIndex, 'type', newType);
-    setShowTypeSelector(null);
+  function add() {
+    if (!jour.activites.length) {
+      save([{ ...blank, debut:'06:00', fin:'06:15' }]);
+      requestAnimationFrame(() => document.querySelector('#activite-0 input[name="debut"]')?.focus());
+      return;
+    }
+    const last = rows[rows.length - 1];
+    if (!last.debut || !last.fin) {
+      setMissingTime(true);
+      document.querySelector('#activite-' + (rows.length-1) + ' input[name="' + (last.debut ? 'fin' : 'debut') + '"]')?.focus();
+      return;
+    }
+    save([...rows, { type: 'C', debut: last.fin, fin: incH(last.fin,15) }]);
+    requestAnimationFrame(() => document.querySelector('#activite-' + rows.length + ' select')?.focus());
   }
 
-  function ajouterActivite() {
-    const last = jour.activites[jour.activites.length - 1];
-    var debutMin = last && last.fin ? toMin(last.fin) : 360;
-    var finMin = debutMin + 15;
-    if (finMin >= 1440) finMin -= 1440;
-    var dH = String(Math.floor(debutMin / 60)).padStart(2, "0");
-    var dM = String(debutMin % 60).padStart(2, "0");
-    var fH = String(Math.floor(finMin / 60)).padStart(2, "0");
-    var fM = String(finMin % 60).padStart(2, "0");
-    const newAct = {
-      debut: dH + ":" + dM,
-      fin: fH + ":" + fM,
-      type: "C"
-    };
-    onUpdate(index, { ...jour, activites: [...jour.activites, newAct] });
+  function applyTemplate(template) {
+    setMissingTime(false);
+    if (jour.activites.length) setBackup(jour.activites);
+    onUpdate(index, { ...jour, activites: template.activites.map(activity => ({ ...activity })) });
   }
 
-  function supprimerActivite(actIndex) {
-    if (jour.activites.length <= 1) return;
-    const newActivites = jour.activites.filter((_, i) => i !== actIndex);
-    onUpdate(index, { ...jour, activites: newActivites });
-  }
-
-  function appliquerTemplate(templateKey) {
-    const tpl = TEMPLATES[templateKey];
-    if (!tpl) return;
-    setActiveTemplate(templateKey);
-    onUpdate(index, {
-      ...jour,
-      activites: tpl.activites.map(a => ({ ...a }))
-    });
-  }
-
-  const stats = resumeJour(jour.activites);
-  const conduiteOk = stats.conduite <= 540;
-  const amplitudeOk = stats.amplitude <= 780;
-
-  return (
-    <div className={styles.jour}>
-      {/* EN-TETE DU JOUR */}
-      <div className={styles.jourHeader}>
-        <div className={styles.dateGroup}>
-          <span className={styles.jourBadge}>Jour {index + 1}</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            aria-label={'Date du jour ' + (index + 1)}
-            value={jour.date}
-            onChange={(e) => updateDate(e.target.value)}
-          />
-        </div>
-        <div className={styles.jourActions}>
-          <button className={styles.actionBtnLabel} onClick={() => onDuplicate(index)} title="Dupliquer ce jour">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-            <span>Dupliquer</span>
-          </button>
-          {canRemove ? (
-            <button className={styles.removeBtnLabel} onClick={() => onRemove(index)} title="Supprimer ce jour">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-              <span>Supprimer</span>
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {/* TEMPLATES EN CARTES */}
-      <div className={styles.templates}>
-        <span className={styles.templatesLabel}>Remplissage rapide :</span>
-        <div data-tour="templates" className={styles.templateCards}>
-          {Object.entries(TEMPLATES).map(([key, tpl]) => (
-            <TemplateCard
-              key={key}
-              templateKey={key}
-              template={tpl}
-              selected={activeTemplate === key}
-              onClick={() => appliquerTemplate(key)}
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* LISTE DES ACTIVITES */}
-      <div data-tour="activite" className={styles.activites}>
-        <div className={styles.activitesHeader}>
-          <span className={styles.colHead}>Type</span>
-          <span className={styles.colHead}>Debut</span>
-          <span className={styles.colHead}></span>
-          <span className={styles.colHead}>Fin</span>
-          <span className={styles.colHead}></span>
-        </div>
-        {jour.activites.map((act, actIdx) => {
-          const typeInfo = TYPES_ACTIVITE.find(t => t.code === act.type) || TYPES_ACTIVITE[0];
-          var chevauchement = false;
-          if (actIdx > 0 && act.debut) {
-            var prevAct = jour.activites[actIdx - 1];
-            if (prevAct.fin && toMin(act.debut) < toMin(prevAct.fin)) {
-              chevauchement = true;
-            }
-          }
-          if (actIdx < jour.activites.length - 1 && act.fin) {
-            var nextAct = jour.activites[actIdx + 1];
-            if (nextAct.debut && toMin(nextAct.debut) < toMin(act.fin)) {
-              chevauchement = true;
-            }
-          }
-          let duree = 0;
-          if (act.debut && act.fin) {
-            duree = toMin(act.fin) - toMin(act.debut);
-            if (duree < 0) duree += 1440;
-          }
-          return (
-            <ActivityRow
-              key={actIdx}
-              act={act}
-              actIdx={actIdx}
-              jour={jour}
-              typeInfo={typeInfo}
-              chevauchement={chevauchement}
-              duree={duree}
-              showTypeSelector={showTypeSelector}
-              setShowTypeSelector={setShowTypeSelector}
-              updateActivite={updateActivite}
-              supprimerActivite={supprimerActivite}
-              changeType={changeType}
-              fmtDuree={fmtDuree}
-              toMin={toMin}
-            />
-          );
-        })}
-      </div>
-
-      <button data-tour="ajouter" className={styles.addActBtn} onClick={ajouterActivite} type="button">
-        + Ajouter une activite
-      </button>
-
-      {/* RESUME DU JOUR */}
-      <div className={styles.resume}>
-        <div className={styles.resumeItem}>
-          <IconeActivite type="C" size={16} />
-          <span className={styles.resumeLabel}>Conduite</span>
-          <span className={conduiteOk ? styles.resumeValueOk : styles.resumeValueDanger}>
-            {fmtDuree(stats.conduite)}
-          </span>
-        </div>
-        <div className={styles.resumeSep}></div>
-        <div className={styles.resumeItem}>
-          <IconeActivite type="P" size={16} />
-          <span className={styles.resumeLabel}>Pause</span>
-          <span className={styles.resumeValueOk}>{fmtDuree(stats.pause)}</span>
-        </div>
-        <div className={styles.resumeSep}></div>
-        <div className={styles.resumeItem}>
-          <span className={styles.resumeLabel}>Amplitude</span>
-          <span className={amplitudeOk ? styles.resumeValueOk : styles.resumeValueDanger}>
-            {fmtDuree(stats.amplitude)}
-          </span>
-        </div>
-      </div>
+  return <section className={styles.form} aria-label="Activités de la journée">
+    <div className={styles.intro}>
+      <h2>Mes activités</h2>
+      <span>{jour.activites.length} activité{jour.activites.length > 1 ? 's' : ''}</span>
     </div>
-  );
+    <p className={styles.prompt}>Choisissez un modèle ou saisissez vos horaires.</p>
+    <div data-tour="templates" className={styles.templates}>
+      {Object.entries(TEMPLATES).map(([key,template]) => {
+        const selected = template.activites.length === rows.length && rows.every((act,i) =>
+          ['debut','fin','type'].every(prop => act[prop] === template.activites[i][prop]));
+        return <button key={key} type="button" aria-pressed={selected}
+          onClick={() => { if (!selected) applyTemplate(template); }}>
+          <span className={styles.symbol}><Icon name={templateIcons[key]} size={23}/></span>
+          <span>{template.label}<small>{template.activites[0].debut} – {template.activites.at(-1).fin}</small></span>
+        </button>;
+      })}
+    </div>
+    {backup && <div role="status" className={styles.undo}>Horaires remplacés. <button onClick={() => save(backup)}>Annuler</button></div>}
+    <div data-tour="activite">
+      <div className={styles.labels} aria-hidden="true"><span>Activité</span><span>Début</span><span>Fin</span><span>Durée</span></div>
+      {rows.map((act,i) => {
+        const overlap = i > 0 && act.debut && rows[i-1].fin && act.debut < rows[i-1].fin;
+        return <div key={i} id={'activite-' + i} data-activite-index={i} className={styles.row}>
+          <div className={styles.kind} data-type={act.type}>
+            <Icon name={typeIcons[act.type]} />
+            <select aria-label={'Type d’activité ' + (i+1)} value={act.type} onChange={event => updateActivite(i,'type',event.target.value)}>
+              {TYPES_ACTIVITE.map(type => <option value={type.code} key={type.code}>{type.label}</option>)}
+            </select>
+            <Icon name="down" size={16}/>
+          </div>
+          {['debut','fin'].map(field => <label key={field}>
+            <span>{field === 'debut' ? 'Début' : 'Fin'}</span>
+            <input type="time" name={field} value={act[field]}
+              aria-label={'Heure de ' + (field === 'debut' ? 'début' : 'fin') + ' de l’activité ' + (i+1)}
+              onChange={event => updateActivite(i,field,event.target.value)}/>
+          </label>)}
+          <span className={styles.duration}>{duration(act)}</span>
+          <button type="button" className={styles.delete} disabled={!jour.activites.length}
+            aria-label={'Supprimer l’activité ' + (i+1)} title="Supprimer cette activité"
+            onClick={() => save(rows.filter((_, n) => n !== i))}><Icon name="trash" size={18}/></button>
+          {overlap && <p className={styles.warning}>Ce début précède la fin de l’activité précédente. Vérifiez les horaires.</p>}
+        </div>;
+      })}
+    </div>
+    {missingTime && <p className={styles.warning} role="alert">Complétez les heures de la dernière activité avant d’en ajouter une autre.</p>}
+    <button className={styles.add} type="button" data-tour="ajouter" onClick={add}>
+      <Icon name="plus" size={19} />Ajouter une activité
+    </button>
+  </section>;
 }

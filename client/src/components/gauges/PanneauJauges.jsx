@@ -35,8 +35,8 @@ export function PanneauJauges({ stats, typeService = "REGULIER", nbDerogConduite
   var enModeDerogConduite = stats.conduiteTotale > LIMITES.CONDUITE_JOURNALIERE_MAX && derogDisponible;
   var limiteConduite = enModeDerogConduite ? LIMITES.CONDUITE_JOURNALIERE_DEROG : LIMITES.CONDUITE_JOURNALIERE_MAX;
   var labelConduite = enModeDerogConduite
-    ? "Cond. jour (derog " + (nbDerogConduite + 1) + "/2)"
-    : "Cond. journaliere";
+    ? "Cond. jour (dérog. " + (nbDerogConduite + 1) + "/2)"
+    : "Conduite du jour";
 
   // Amplitude : REGULIER 11h/13h, SLO 12h/14h
   var amplNormal = isSLO ? LIMITES.AMPLITUDE_OCCASIONNEL_NORMAL : LIMITES.AMPLITUDE_REGULIER_NORMAL;
@@ -44,7 +44,7 @@ export function PanneauJauges({ stats, typeService = "REGULIER", nbDerogConduite
   var enModeDerogAmpl = stats.amplitude > amplNormal;
   var limiteAmplitude = enModeDerogAmpl ? amplDerog : amplNormal;
   var labelAmplitude = enModeDerogAmpl
-    ? "Amplitude (derog " + Math.round(amplDerog / 60) + "h)"
+    ? "Amplitude (dérog. " + Math.round(amplDerog / 60) + "h)"
     : "Amplitude";
 
   // Repos journalier : 11h normal, 9h reduit (CE 561/2006 Art.8)
@@ -53,7 +53,7 @@ export function PanneauJauges({ stats, typeService = "REGULIER", nbDerogConduite
   var limiteReposMin = LIMITES.REPOS_JOURNALIER_MIN; // 540 = 9h
   var reposOk = reposJournalier >= limiteReposNormal;
   var reposReduit = reposJournalier >= limiteReposMin && reposJournalier < limiteReposNormal;
-  var labelRepos = reposOk ? "✓ Repos (11h+)" : reposReduit ? "⚠ Repos (reduit)" : "✗ Repos insuf.";
+  var labelRepos = reposOk ? "Repos de 11 h ou plus" : reposReduit ? "Repos réduit" : "Repos insuffisant";
 
   // === Stats hebdomadaires ===
   var hebdoStats = useMemo(function() {
@@ -173,7 +173,7 @@ export function PanneauJauges({ stats, typeService = "REGULIER", nbDerogConduite
   // === Pause dynamique ===
   var seuilPause = (stats.conduiteMax >= LIMITES.CONDUITE_CONTINUE_MAX || stats.conduiteTotale >= 120)
     ? LIMITES.PAUSE_OBLIGATOIRE : 0;
-  var pauseLabel = seuilPause > 0 ? "Pause cumulee" : "Pause";
+  var pauseLabel = seuilPause > 0 ? "Pause cumulée" : "Pause";
 
   return (
     <div data-tour="gauges" className={styles.panneau}>

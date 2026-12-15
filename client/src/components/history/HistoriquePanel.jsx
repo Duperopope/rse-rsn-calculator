@@ -1,10 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
 const SEEN_KEY = 'fimo_historique_seen_count';
+import { TYPES_SERVICE, PAYS_LISTE } from '../../config/constants.js';
 import styles from './HistoriquePanel.module.css';
 
 /* ── Helpers ─────────────────────────────────────────────── */
 const EURO = '\u20AC';
+function HistoryIcon({ kind = 'clock' }) {
+  const paths = { clock: 'M12 8v4l3 2M4 5v5h5M4.6 9a8 8 0 1 1-.2 6', edit: 'm15 4 5 5M4 20l5-1L20 8l-5-5L4 14z', reload: 'M4 5v5h5M4.6 9a8 8 0 1 1-.2 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7' };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>;
+}
 
 function formatDate(iso) {
   try {
@@ -232,22 +237,22 @@ export function HistoriquePanel({
           {historique.length === 0 ? (
             <div className={styles.empty}>
               <div className={styles.emptyIcon}>
-                      ⚙️
+                      <HistoryIcon />
               </div>
               <p className={styles.emptyText}>Aucune analyse sauvegardée</p>
-              <p className={styles.emptyHint}>Lancez une analyse pour la voir ici</p>
+              <p className={styles.emptyHint}>Vos prochains bilans apparaîtront ici. Vous pourrez les consulter et reprendre leur saisie.</p>
             </div>
           ) : (
-            historique.map((entry) => {
+            historique.map((entry, entryIndex) => {
               const key = entryKey(entry);
               const isLongPressed = longPressId === key;
               const isEditing = editingId === key;
               const score = entry.resultat?.score ?? entry.score ?? 0;
               const infractions = entry.resultat?.infractions?.length ?? entry.infractions ?? 0;
-              const amende = entry.resultat?.amende_estimee ?? entry.amende ?? 0;
-              const nbJours = entry.jours?.length ?? entry.parametres?.nbJours ?? '?';
-              const typeService = entry.parametres?.typeService ?? '';
-              const pays = entry.parametres?.pays ?? '';
+              const amende = entry.data?.amende_estimee ?? entry.resultat?.amende_estimee ?? entry.amende ?? 0;
+              const nbJours = entry.jours?.length ?? entry.parametres?.nbJours ?? entry.data?.details_jours?.length ?? '?';
+              const typeService = entry.parametres?.typeService ?? entry.typeService ?? '';
+              const pays = entry.parametres?.pays ?? entry.pays ?? '';
               const displayName = entry.nom || formatDate(entry.date);
 
               return (
@@ -263,23 +268,23 @@ export function HistoriquePanel({
                       onClick={() => { startRename(entry); setLongPressId(null); }}
                       aria-label="Renommer"
                     >
-                      <span className={styles.contextIcon}>✏️</span>
+                      <span className={styles.contextIcon}><HistoryIcon kind="edit" /></span>
                       <span>Renommer</span>
                     </button>
                     <button
                       className={styles.contextBtn}
                       onClick={() => { onReload(entry); setLongPressId(null); }}
-                      aria-label="Recharger"
+                      hidden={!entry.jours?.length} aria-label="Recharger"
                     >
-                      <span className={styles.contextIcon}>🔄</span>
+                      <span className={styles.contextIcon}><HistoryIcon kind="reload" /></span>
                       <span>Recharger</span>
                     </button>
                     <button
                       className={styles.contextBtn + ' ' + styles.contextBtnDanger}
-                      onClick={() => { onDelete(key); setLongPressId(null); if (navigator.vibrate) navigator.vibrate(15); }}
+                      onClick={() => { onDelete(entryIndex); setLongPressId(null); if (navigator.vibrate) navigator.vibrate(15); }}
                       aria-label="Supprimer"
                     >
-                      <span className={styles.contextIcon}>🗑️</span>
+                      <span className={styles.contextIcon}><HistoryIcon kind="trash" /></span>
                       <span>Supprimer</span>
                     </button>
                   </div>
@@ -288,7 +293,7 @@ export function HistoriquePanel({
                   {/* Carte principale */}
                   <div
                     className={styles.card}
-                    onClick={() => { if (!isEditing && !isSwiped) onView(entry); }}
+                    onClick={() => { if (!isEditing && longPressId === null) onView(entry); }}
                     onPointerDown={(e) => onPointerDown(e, key)}
                     onPointerUp={onPointerUp}
                     onPointerLeave={onPointerLeave}
@@ -315,12 +320,13 @@ export function HistoriquePanel({
                             onChange={(e) => setEditValue(e.target.value)}
                             onKeyDown={handleRenameKeyDown}
                             onBlur={confirmRename}
-                            placeholder="Nom de l'analyse..."
+                            aria-label="Nom de l’analyse"
+                            placeholder="Nom de l’analyse"
                             maxLength={40}
                           />
                         </div>
                       ) : (
-                        <div className={styles.cardTitle}>{displayName}</div>
+                        <button type="button" className={styles.cardTitle} onClick={(event) => { event.stopPropagation(); onView(entry); }}>{displayName}</button>
                       )}
                       <div className={styles.cardMeta}>
                         <span className={styles.metaItem}>
@@ -333,13 +339,13 @@ export function HistoriquePanel({
                       </div>
                       <div className={styles.cardTags}>
                         {nbJours !== '?' && (
-                          <span className={styles.tag}>J{nbJours}</span>
+                          <span className={styles.tag}>{nbJours} jour{nbJours > 1 ? 's' : ''}</span>
                         )}
                         {typeService && (
-                          <span className={styles.tag}>{typeService}</span>
+                          <span className={styles.tag}>{TYPES_SERVICE.find(item => item.code === typeService)?.short || typeService}</span>
                         )}
                         {pays && (
-                          <span className={styles.tag}>{pays}</span>
+                          <span className={styles.tag}>{PAYS_LISTE.find(item => item.code === pays)?.label || pays}</span>
                         )}
                       </div>
                     </div>
@@ -352,23 +358,23 @@ export function HistoriquePanel({
                         aria-label="Renommer"
                         title="Renommer"
                       >
-                        ✏️
+                        <HistoryIcon kind="edit" />
                       </button>
                       <button
                         className={styles.hoverBtn}
                         onClick={(e) => { e.stopPropagation(); onReload(entry); }}
-                        aria-label="Recharger"
+                        hidden={!entry.jours?.length} aria-label="Recharger"
                         title="Recharger"
                       >
-                        🔄
+                        <HistoryIcon kind="reload" />
                       </button>
                       <button
                         className={styles.hoverBtn + ' ' + styles.hoverBtnDanger}
-                        onClick={(e) => { e.stopPropagation(); onDelete(key); if (navigator.vibrate) navigator.vibrate(15); }}
+                        onClick={(e) => { e.stopPropagation(); onDelete(entryIndex); if (navigator.vibrate) navigator.vibrate(15); }}
                         aria-label="Supprimer"
                         title="Supprimer"
                       >
-                      🗑️
+                      <HistoryIcon kind="trash" />
                       </button>
                     </div>
 

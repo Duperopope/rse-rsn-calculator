@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import styles from './CalendrierSynthese.module.css';
 
+export function formatDuree(minutes, legacyHours) {
+  if (typeof minutes === 'number' && Number.isFinite(minutes)) {
+    const total = Math.round(minutes);
+    const h = Math.floor(total / 60), m = total % 60;
+    return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min';
+  }
+  if (legacyHours == null || legacyHours === '' || !Number.isFinite(Number(legacyHours))) return '—';
+  return Number(legacyHours).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' h';
+}
+
 /**
  * CalendrierSynthese — Vue calendrier compacte multi-jours
  * Barres horizontales empilees : conduite (cyan), travail (orange), pause (vert), repos (gris)
@@ -43,12 +53,12 @@ export function CalendrierSynthese({ details }) {
 
   return (
     <div className={styles.container}>
-      <button className={styles.toggleBtn} onClick={function () { setOpen(!open); }}>
+      <button className={styles.toggleBtn} aria-expanded={open} onClick={function () { setOpen(!open); }}>
         <span className={styles.toggleIcon}>{open ? '\u25B2' : '\u25BC'}</span>
         <span className={styles.toggleLabel}>Synthèse {details.length} jour{details.length > 1 ? 's' : ''}</span>
         <span className={styles.toggleStats}>
-          <span className={styles.statCyan}>{totalConduite.toFixed(1)}h</span>
-          <span className={styles.statOrange}>{totalTravail.toFixed(1)}h</span>
+          <span className={styles.statCyan}>{formatDuree(details.every(j => Number.isFinite(j.conduite_min)) ? details.reduce((sum, j) => sum + j.conduite_min, 0) : undefined, totalConduite)}</span>
+          <span className={styles.statOrange}>{formatDuree(details.every(j => Number.isFinite(j.travail_min)) ? details.reduce((sum, j) => sum + j.travail_min, 0) : undefined, totalTravail)}</span>
           {totalInfractions > 0 ? <span className={styles.statRed}>{totalInfractions} inf.</span> : null}
         </span>
       </button>
@@ -66,10 +76,10 @@ export function CalendrierSynthese({ details }) {
           {/* Grille des jours */}
           <div className={styles.grid}>
             {details.map(function (jour, idx) {
-              var cH = parseFloat(jour.conduite_h) || 0;
-              var tH = parseFloat(jour.travail_h) || 0;
-              var pH = parseFloat(jour.pause_h) || 0;
-              var rH = parseFloat(jour.repos_estime_h) || 0;
+              var cH = Number.isFinite(jour.conduite_min) ? jour.conduite_min / 60 : parseFloat(jour.conduite_h) || 0;
+              var tH = Number.isFinite(jour.travail_min) ? jour.travail_min / 60 : parseFloat(jour.travail_h) || 0;
+              var pH = Number.isFinite(jour.pause_min) ? jour.pause_min / 60 : parseFloat(jour.pause_h) || 0;
+              var rH = Number.isFinite(jour.repos_estime_min) ? jour.repos_estime_min / 60 : parseFloat(jour.repos_estime_h) || 0;
               var total = cH + tH + pH + rH;
               if (total < 1) total = 24;
               var pctC = (cH / total * 100).toFixed(1);
@@ -105,27 +115,27 @@ export function CalendrierSynthese({ details }) {
                       <div className={styles.dayDetailGrid}>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Conduite</span>
-                          <span className={styles.dayDetailVal + ' ' + styles.valCyan}>{cH.toFixed(1)}h</span>
+                          <span className={styles.dayDetailVal + ' ' + styles.valCyan}>{formatDuree(jour.conduite_min, jour.conduite_h)}</span>
                         </div>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Travail</span>
-                          <span className={styles.dayDetailVal + ' ' + styles.valOrange}>{tH.toFixed(1)}h</span>
+                          <span className={styles.dayDetailVal + ' ' + styles.valOrange}>{formatDuree(jour.travail_min, jour.travail_h)}</span>
                         </div>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Pause</span>
-                          <span className={styles.dayDetailVal + ' ' + styles.valGreen}>{pH.toFixed(1)}h</span>
+                          <span className={styles.dayDetailVal + ' ' + styles.valGreen}>{formatDuree(jour.pause_min, jour.pause_h)}</span>
                         </div>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Repos</span>
-                          <span className={styles.dayDetailVal}>{rH.toFixed(1)}h</span>
+                          <span className={styles.dayDetailVal}>{formatDuree(jour.repos_estime_min, jour.repos_estime_h)}</span>
                         </div>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Amplitude</span>
-                          <span className={styles.dayDetailVal}>{jour.amplitude_estimee_h !== 'N/A' ? jour.amplitude_estimee_h + 'h' : '-'}</span>
+                          <span className={styles.dayDetailVal}>{formatDuree(jour.amplitude_estimee_min, jour.amplitude_estimee_h)}</span>
                         </div>
                         <div className={styles.dayDetailItem}>
                           <span className={styles.dayDetailLabel}>Cond. max</span>
-                          <span className={styles.dayDetailVal}>{jour.conduite_continue_max_min} min</span>
+                          <span className={styles.dayDetailVal}>{formatDuree(jour.conduite_continue_max_min)}</span>
                         </div>
                       </div>
                       {hasInf ? (

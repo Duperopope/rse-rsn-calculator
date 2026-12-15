@@ -348,3 +348,24 @@
   .explicationBlock { padding: 8px 10px; }
 }
 .amendeLabel, .navHint { color: var(--text); opacity: 1; }
+
+.card { padding:22px; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--danger); border-radius:12px; box-shadow:none; }
+.card:hover { background:var(--bg-card); box-shadow:0 3px 14px #102d5010; }
+.header { gap:12px; flex-wrap:wrap; }
+.badge { color:var(--danger); background:var(--danger-dim); border-radius:7px; }
+.message { font-size:1rem; color:var(--text); font-weight:800; line-height:1.5; }
+.classeBadge,.groupBadge { font-size:.75rem; color:var(--danger); background:var(--danger-dim); }
+.detailBlock { background:transparent; padding:16px 0; border:0; }
+.detailRow { font-size:.875rem; line-height:1.7; color:var(--text); }
+.detailLabel { color:var(--text-secondary); }
+.explicationBlock { background:var(--bg-input); border:0; padding:16px; border-radius:8px; }
+.explicationText { color:var(--text-secondary); font-size:.85rem; line-height:1.75; }
+.amendeGrid { gap:0; margin:20px 0; }
+.amendeItem { background:transparent; border:0; border-radius:0; padding:8px; text-align:left; }
+.amendeLabel { font-size:.72rem; color:var(--text-secondary); }
+.amendeValue { font-size:1.1rem; color:var(--text); }
+.amendeExplain { border:0; border-top:1px solid var(--border); padding:16px 0; background:transparent; font-size:.8rem; }
+.amendeWho,.amendeCondItem,.amendeNote { color:var(--text-secondary); line-height:1.7; }
+.sourceLink { color:var(--accent); background:transparent; border:0; padding:12px 0; font-size:.8rem; min-height:44px; }
+.navHint { color:var(--accent); font-size:.8rem; padding-top:12px; }
+@media(max-width:600px) { .card { padding:16px; } .amendeGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } }

@@ -209,3 +209,18 @@
     transition: none;
   }
 }
+
+.container { margin:0; }
+.toggleBtn { min-height:50px; border:1px solid var(--border); background:var(--bg-card); color:var(--text); border-radius:10px; padding:14px 16px; gap:10px; font-size:.875rem; }
+.toggleStats { color:var(--text-secondary); flex-wrap:wrap; }
+.calendar { background:transparent; border:0; padding:18px 0; }
+.legend { flex-wrap:wrap; gap:12px; color:var(--text-secondary); font-size:.8rem; }
+.dayRow { min-height:48px; color:var(--text); background:transparent; border-bottom:1px solid var(--border); border-radius:0; padding:14px 0; }
+.dayLabel { color:var(--text); font-size:.8rem; }
+.dotGray,.barSegGray { background:var(--border); }
+.barContainer { height:10px; border-radius:3px; }
+.dayDetail { background:var(--bg-input); padding:18px; border:0; border-radius:10px; }
+.dayDetailGrid { gap:16px; }
+.dayDetailLabel { font-size:.75rem; color:var(--text-secondary); }
+.dayDetailVal { font-size:1rem; color:var(--text); }
+@media(max-width:600px) { .toggleStats { display:none; } .dayDetailGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }

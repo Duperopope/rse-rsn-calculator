@@ -2,14 +2,16 @@
 
 Préparez une journée de conduite, repérez les pauses et les périodes de repos, puis exportez une synthèse en PDF. FIMO Check est un outil pédagogique pour les conducteurs et les formateurs.
 
-**v7.25.3** · [Essayer en ligne](https://rse-rsn-calculator.onrender.com/) · [Télécharger la version locale](https://github.com/Duperopope/rse-rsn-calculator/releases/tag/v7.25.3) · [Voir les contrôles](https://github.com/Duperopope/rse-rsn-calculator/actions/workflows/ci.yml)
+**v7.26.0** · [Essayer en ligne](https://rse-rsn-calculator.onrender.com/) · [Télécharger la version locale](https://github.com/Duperopope/rse-rsn-calculator/releases/tag/v7.26.0) · [Voir les contrôles](https://github.com/Duperopope/rse-rsn-calculator/actions/workflows/ci.yml)
 
 ## Faire une première analyse
 
-1. Choisissez un service, un pays et le mode solo ou double équipage.
+1. Ouvrez **Modifier** dans la feuille de route pour choisir le service, le pays et le mode solo ou duo.
 2. Chargez le modèle **Journée type** ou saisissez les activités de chaque jour. Vérifiez les heures de début et de fin.
-3. Lancez **Analyser**. Consultez le détail des alertes, même lorsque le score est élevé.
+3. Lancez **Analyser la conformité**. Consultez le détail des alertes, même lorsque le score est élevé.
 4. Revenez à la saisie pour essayer une autre organisation ou téléchargez le rapport PDF.
+
+La feuille de route s’ouvre en thème clair. Le bouton de thème mémorise votre choix sur l’appareil. Le **Guide** reste disponible dans la barre du haut. En duo, sélectionnez un conducteur pour consulter ses durées et télécharger son propre bilan.
 
 Au clavier, utilisez Tab pour passer d’un contrôle à l’autre, les flèches pour changer d’onglet et Échap pour fermer l’historique. La première visite en ligne prépare la réouverture de l’interface et la saisie hors connexion. L’analyse et la génération du PDF nécessitent un serveur accessible.
 
@@ -25,7 +27,7 @@ Consultez les [articles 4 et 8 du règlement européen](https://eur-lex.europa.e
 
 ## Exécuter la version locale
 
-Installez Node.js 22 avec npm. Extrayez **FIMO-Check-7.25.3.zip** dans un dossier dédié et ouvrez un terminal à côté de `package.json`.
+Installez Node.js 22 avec npm. Extrayez **FIMO-Check-7.26.0.zip** dans un dossier dédié et ouvrez un terminal à côté de `package.json`.
 
 ```sh
 npm ci --omit=dev

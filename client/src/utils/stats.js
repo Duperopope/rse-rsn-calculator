@@ -88,26 +88,26 @@ export function calculerStatsJour(activites) {
   if (conduiteMax > LIMITES.CONDUITE_CONTINUE_MAX) {
     alertes.push({
       type: 'danger',
-      message: 'Conduite continue: ' + fmtMin(conduiteMax) + ' > ' + fmtMin(LIMITES.CONDUITE_CONTINUE_MAX)
+      message: 'Conduite continue · ' + fmtMin(conduiteMax) + ' > ' + fmtMin(LIMITES.CONDUITE_CONTINUE_MAX)
     });
   } else if (conduiteMax > LIMITES.CONDUITE_CONTINUE_MAX - 30) {
     alertes.push({
       type: 'warning',
-      message: 'Conduite continue: ' + fmtMin(conduiteMax) + ' (proche limite)'
+      message: 'Plus longue période de conduite continue · ' + fmtMin(conduiteMax)
     });
   }
 
   if (conduiteTotale > LIMITES.CONDUITE_JOURNALIERE_MAX) {
     alertes.push({
       type: 'danger',
-      message: 'Conduite journaliere: ' + fmtMin(conduiteTotale) + ' > ' + fmtMin(LIMITES.CONDUITE_JOURNALIERE_MAX)
+      message: 'Conduite journalière · ' + fmtMin(conduiteTotale) + ' > ' + fmtMin(LIMITES.CONDUITE_JOURNALIERE_MAX)
     });
   }
 
   if (amplitude > LIMITES.AMPLITUDE_REGULIER_DEROG) {
     alertes.push({
       type: 'danger',
-      message: 'Amplitude: ' + fmtMin(amplitude) + ' > ' + fmtMin(LIMITES.AMPLITUDE_REGULIER_DEROG)
+      message: 'Amplitude · ' + fmtMin(amplitude) + ' > ' + fmtMin(LIMITES.AMPLITUDE_REGULIER_DEROG)
     });
   }
 

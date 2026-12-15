@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="64" fill="#12141a"/>
-  <circle cx="256" cy="220" r="120" fill="none" stroke="#00ff88" stroke-width="16"/>
-  <text x="256" y="240" text-anchor="middle" font-family="Arial,sans-serif" font-size="80" font-weight="bold" fill="#00ff88">FC</text>
-  <text x="256" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" fill="#ffffff">FIMO Check</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48">
+  <rect width="512" height="512" rx="14" fill="#1255d4"/>
+  <path d="M6 36 18 11h5l-7 25zm20-25h4l12 25H32Z" fill="#fff"/>
+  <path d="m24 28-1 8m2-18-.4 4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
 </svg>

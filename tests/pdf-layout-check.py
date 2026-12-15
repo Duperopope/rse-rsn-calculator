@@ -10,6 +10,7 @@ for name in ('journee', 'charge'):
         text = '\n'.join(page.get_text() for page in doc)
         assert 'Conduite totale' in text if name == 'journee' else 'JOUR-60' in text
         if name == 'journee':
+            assert '45 min' in text and '8 h' in text and '0,8 h' not in text
             assert 'MARCHANDISES' in text and 'Pays : BE' in text and 'Aucune infraction détectée' in text
         if name == 'charge':
             assert 'Infractions détectées' in text and 'TEST-AVERTISSEMENT' in text

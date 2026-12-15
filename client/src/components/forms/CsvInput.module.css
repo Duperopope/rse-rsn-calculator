@@ -1,88 +1,18 @@
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text, var(--md-on-surface, var(--md-on-surface, #e2e2f0)));
-}
-
-.actions {
-  display: flex;
-  gap: 6px;
-}
-
-.btn {
-  padding: 4px 12px;
-  border-radius: var(--md-radius-sm, 8px);
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--bg-input, var(--md-surface-container, #1a1a2e));
-  color: var(--text-secondary, #888);
-  border: 1px solid var(--border, var(--md-outline-variant, #2a2a4e));
-  transition: border-color 0.2s, color 0.2s;
-}
-@media (hover: hover) {
-  .btn:hover {
-  border-color: var(--accent, #00d4ff);
-  color: var(--accent, #00d4ff);
-}
-}
-
-.textarea {
-  width: 100%;
-  background: var(--bg-input, var(--md-surface-container, #1a1a2e));
-  color: var(--text, var(--md-on-surface, var(--md-on-surface, #e2e2f0)));
-  border: 1px solid var(--border, var(--md-outline-variant, #2a2a4e));
-  border-radius: var(--md-radius-md, 12px);
-  padding: 12px;
-  font-family: 'Cascadia Code', 'Fira Code', monospace;
-  font-size: 14px;
-  line-height: 1.5;
-  resize: vertical;
-  min-height: 120px;
-  transition: border-color 0.2s;
-}
-.textarea:focus {
-  border-color: var(--accent, #00d4ff);
-  outline: none;
-}
-
-.validOk {
-  padding: 8px 12px;
-  border-radius: var(--md-radius-sm, 8px);
-  background: rgba(0, 255, 136, 0.08);
-  border: 1px solid rgba(0, 255, 136, 0.2);
-  color: var(--accent-green, var(--md-success, #34d399));
-  font-size: 13px;
-}
-
-.validErr {
-  padding: 8px 12px;
-  border-radius: var(--md-radius-sm, 8px);
-  background: rgba(255, 68, 68, 0.08);
-  border: 1px solid rgba(255, 68, 68, 0.2);
-  color: var(--accent-red, var(--md-error, #ef4444));
-  font-size: 13px;
-}
-
-.errLine {
-  margin: 2px 0 0 0;
-  font-size: 13px;
-  opacity: 0.9;
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--text-secondary, #888);
-  margin: 0;
-}
+.container{display:flex;flex-direction:column;gap:18px;min-width:0;background:var(--bg-card);color:var(--text);padding:24px;border:1px solid var(--border);border-radius:18px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.label{font-size:21px;font-weight:750;letter-spacing:-.04em}
+.actions{display:flex;gap:8px}
+.btn{min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-card);color:var(--text);font-size:14px;font-weight:650}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.textarea{width:100%;max-width:100%;border:1px solid var(--border);background:var(--bg-input);color:var(--text);border-radius:12px;padding:18px;font:14px/1.85 ui-monospace,monospace;resize:vertical;min-height:240px;white-space:pre;overflow:auto}
+.textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.textarea::placeholder{color:var(--text-secondary)}
+.validOk,.validErr{padding:14px 16px;border-radius:10px;font-size:14px;line-height:1.6}
+.validOk{color:var(--success);background:var(--success-dim)}
+.validErr{color:var(--danger);background:var(--danger-dim)}
+.errLine{margin:6px 0 0;overflow-wrap:anywhere}
+.hint,.format p{font-size:14px;color:var(--text-secondary);line-height:1.7;margin:0}
+.format{display:grid;gap:7px;padding-top:18px;border-top:1px solid var(--border);font-size:14px}
+.format strong{color:var(--text);font-weight:650}
+.format code{font-size:12px;overflow-wrap:anywhere;color:var(--text-secondary)}
+@media(max-width:480px){.container{padding:18px}.label{font-size:20px}.textarea{padding:12px;font-size:13px}}

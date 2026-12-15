@@ -83,7 +83,7 @@ export function SanctionTable() {
 
   return (
     <div className={styles.container}>
-      <button className={styles.toggleBtn} onClick={() => setVisible(!visible)}>
+      <button className={styles.toggleBtn} aria-expanded={visible} onClick={() => setVisible(!visible)}>
         {visible ? 'Masquer' : 'Afficher'} le barème des sanctions ({sanctions.length} infractions référencées)
       </button>
       {visible && (
@@ -119,7 +119,7 @@ export function SanctionTable() {
                 className={styles.sourceLink}
                 onClick={handleSourceClick}
               >
-                <span className={styles.sourceLinkIcon}>📜</span>
+
                 <span className={styles.sourceLinkText}>{s.sourceLabel} — {s.article}</span>
                 <span className={styles.sourceLinkArrow}>↗</span>
               </a>

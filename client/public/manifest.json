@@ -1,11 +1,11 @@
 {
   "name": "FIMO Check",
   "short_name": "FIMO Check",
-  "description": "Conformite des temps de conduite, pauses et repos pour le transport routier",
+  "description": "Conformité des temps de conduite, pauses et repos pour le transport routier",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#12141a",
-  "theme_color": "#12141a",
+  "background_color": "#f3f6fb",
+  "theme_color": "#f3f6fb",
   "icons": [
     {
       "src": "/icon-192.svg",

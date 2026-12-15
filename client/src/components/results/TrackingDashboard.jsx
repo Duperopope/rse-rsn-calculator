@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatDuree } from './CalendrierSynthese.jsx';
 import styles from './TrackingDashboard.module.css';
 
 /**
@@ -39,13 +40,13 @@ export function TrackingDashboard({ tracking }) {
   function formatDate(dateStr) {
     if (!dateStr) return '—';
     var parts = dateStr.split('-');
-    if (parts.length === 3) return parts[2] + '/' + parts[1];
+    if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
     return dateStr;
   }
 
   function getTypeLabel(type) {
     if (type === 'normal') return 'Normal';
-    if (type === 'reduit') return 'Reduit';
+    if (type === 'reduit') return 'Réduit';
     if (type === 'insuffisant') return 'Insuffisant';
     return type || '—';
   }
@@ -63,36 +64,36 @@ export function TrackingDashboard({ tracking }) {
 
   return (
     <div data-tour="tracking" className={styles.dashboard}>
-      <div className={styles.sectionTitle}>Suivi reglementaire</div>
+      <div className={styles.sectionTitle}>Suivi réglementaire</div>
 
       {/* --- METRIQUES PRINCIPALES --- */}
       <div className={styles.metricsGrid}>
         <div className={styles.metricCard + ' ' + styles['metric' + ucfirst(statusReduits)]}>
-          <div className={styles.metricLabel}>Repos reduits journ.</div>
+          <div className={styles.metricLabel}>Repos réduits journaliers</div>
           <div className={styles.metricValue}>{reposReduits.compteur}/{reposReduits.max}</div>
-          <div className={styles.metricSub}>entre 2 repos hebdo</div>
+          <div className={styles.metricSub}>entre deux repos hebdomadaires</div>
         </div>
 
         <div className={styles.metricCard + ' ' + styles['metric' + ucfirst(statusHebdo)]}
-             onClick={function() { setShowReposDetail(!showReposDetail); }}
-             style={{ cursor: 'pointer' }}>
-          <div className={styles.metricLabel}>Repos hebdo</div>
+             onClick={function() { setShowReposDetail(reposHebdo.length > 0 && !showReposDetail); }}
+             role={reposHebdo.length ? "button" : undefined} tabIndex={reposHebdo.length ? 0 : undefined} aria-expanded={reposHebdo.length ? showReposDetail : undefined} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowReposDetail(reposHebdo.length > 0 && !showReposDetail); } }}>
+          <div className={styles.metricLabel}>Repos hebdomadaires</div>
           <div className={styles.metricValue}>{reposHebdo.length}</div>
-          <div className={styles.metricSub}>{reposHebdoNormaux}N {reposHebdoReduits}R {reposHebdoInsuffisants > 0 ? reposHebdoInsuffisants + 'I' : ''}</div>
+          <div className={styles.metricSub}>{reposHebdo.length ? reposHebdoNormaux + ' normaux · ' + reposHebdoReduits + ' réduits' + (reposHebdoInsuffisants ? ' · ' + reposHebdoInsuffisants + ' insuffisants' : '') : 'Aucun repos hebdomadaire relevé'}</div>
         </div>
 
         <div className={styles.metricCard + ' ' + styles['metric' + ucfirst(statusDette)]}
-             onClick={function() { setShowDetteDetail(!showDetteDetail); }}
-             style={{ cursor: 'pointer' }}>
+             onClick={function() { setShowDetteDetail((dette.details || []).length > 0 && !showDetteDetail); }}
+             role={(dette.details || []).length ? "button" : undefined} tabIndex={(dette.details || []).length ? 0 : undefined} aria-expanded={(dette.details || []).length ? showDetteDetail : undefined} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowDetteDetail((dette.details || []).length > 0 && !showDetteDetail); } }}>
           <div className={styles.metricLabel}>Compensation</div>
-          <div className={styles.metricValue}>{dette.total_h ? dette.total_h.toFixed(1) : '0'}h</div>
-          <div className={styles.metricSub}>{dette.details ? dette.details.length : 0} dette(s) en cours</div>
+          <div className={styles.metricValue}>{formatDuree(undefined, dette.total_h || 0)}</div>
+          <div className={styles.metricSub}>{(dette.details || []).length ? (dette.details || []).length + ' compensation' + ((dette.details || []).length > 1 ? 's' : '') + ' à suivre' : 'Aucune compensation à suivre'}</div>
         </div>
 
         <div className={styles.metricCard + ' ' + (nuitJours > 0 ? styles.metricInfo : styles.metricOk)}>
-          <div className={styles.metricLabel}>Nuit (21h-6h)</div>
-          <div className={styles.metricValue}>{nuitJours}j</div>
-          <div className={styles.metricSub}>max {nuitMax} min</div>
+          <div className={styles.metricLabel}>Nuit (21 h – 6 h)</div>
+          <div className={styles.metricValue}>{nuitJours} jour{nuitJours > 1 ? 's' : ''}</div>
+          <div className={styles.metricSub}>Maximum {formatDuree(nuitMax)}</div>
         </div>
       </div>
 
@@ -103,23 +104,23 @@ export function TrackingDashboard({ tracking }) {
           <div className={styles.reposTable}>
             <div className={styles.reposHeader}>
               <span>Date</span>
-              <span>Duree</span>
+              <span>Durée</span>
               <span>Type</span>
               <span>Bloc</span>
               <span>Avant</span>
-              <span>Apres</span>
+              <span>Après</span>
               <span>Travail</span>
             </div>
             {reposHebdo.map(function(r, i) {
               return (
                 <div key={i} className={styles.reposRow + ' ' + (r.type === 'reduit' ? styles.reposRowReduit : r.type === 'insuffisant' ? styles.reposRowInsuffisant : '')}>
                   <span className={styles.reposDate}>{formatDate(r.date_debut)}</span>
-                  <span className={styles.reposDuree}>{r.duree_h ? (typeof r.duree_h === 'number' ? r.duree_h.toFixed(1) : r.duree_h) : '—'}h</span>
+                  <span className={styles.reposDuree}>{formatDuree(undefined, r.duree_h)}</span>
                   <span><span className={getTypeClass(r.type)}>{getTypeLabel(r.type)}</span></span>
-                  <span>{r.jours_repos_bloc || 1}j</span>
-                  <span className={styles.reposResiduel}>{r.repos_avant_h !== undefined ? r.repos_avant_h + 'h' : '—'}</span>
-                  <span className={styles.reposResiduel}>{r.repos_apres_h !== undefined ? r.repos_apres_h + 'h' : '—'}</span>
-                  <span>{r.jours_travail_avant || 0}j</span>
+                  <span>{r.jours_repos_bloc || 1} j</span>
+                  <span className={styles.reposResiduel}>{formatDuree(undefined, r.repos_avant_h)}</span>
+                  <span className={styles.reposResiduel}>{formatDuree(undefined, r.repos_apres_h)}</span>
+                  <span>{r.jours_travail_avant || 0} j</span>
                 </div>
               );
             })}
@@ -133,18 +134,18 @@ export function TrackingDashboard({ tracking }) {
       ) : null}
 
       {/* --- DETAIL DETTE COMPENSATION --- */}
-      {showDetteDetail && dette.details && dette.details.length > 0 ? (
+      {showDetteDetail && dette.details && (dette.details || []).length > 0 ? (
         <div className={styles.detailSection}>
-          <div className={styles.detailTitle}>Dette de compensation ({dette.total_h ? dette.total_h.toFixed(1) : 0}h)</div>
+          <div className={styles.detailTitle}>Dette de compensation ({formatDuree(undefined, dette.total_h || 0)})</div>
           <div className={styles.detteList}>
             {dette.details.map(function(d, i) {
               return (
                 <div key={i} className={styles.detteItem}>
                   <span className={styles.detteDate}>{formatDate(d.date_repos)}</span>
-                  <span className={styles.detteH}>{d.dette_h ? d.dette_h.toFixed(1) : '?'}h</span>
-                  <span className={styles.detteEcheance}>{d.echeance || '—'}</span>
+                  <span className={styles.detteH}>{formatDuree(undefined, d.dette_h)}</span>
+                  <span className={styles.detteEcheance}>{formatDate(d.echeance)}</span>
                   <span className={styles.detteStatut + ' ' + (d.statut === 'compense' ? styles.detteCompense : styles.detteEnCours)}>
-                    {d.statut === 'compense' ? 'Compense' : 'En cours'}
+                    {d.statut === 'compense' ? 'Compensé' : 'En cours'}
                   </span>
                 </div>
               );

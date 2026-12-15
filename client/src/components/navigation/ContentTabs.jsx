@@ -15,7 +15,7 @@ export function ContentTabs({ activeTab, onChange }) {
     onChange(next === 0 ? 'saisie' : 'resultats');
   }
   return (
-    <div data-tour="bottom-tabs" className={styles.bottomTabs} role="tablist" onKeyDown={handleKeyDown} aria-label="Saisie et resultats">
+    <div data-tour="bottom-tabs" className={styles.bottomTabs} role="tablist" onKeyDown={handleKeyDown} aria-label="Saisie et résultats">
       <button
         role="tab"
         aria-selected={activeTab === 'saisie'}
@@ -32,7 +32,7 @@ export function ContentTabs({ activeTab, onChange }) {
         className={styles.bottomTab + (activeTab === 'resultats' ? ' ' + styles.bottomTabActive : '')}
         onClick={() => onChange('resultats')}
       >
-        Resultats
+        Résultats
       </button>
     </div>
   );

@@ -172,3 +172,15 @@
   opacity: 0.6;
   flex-shrink: 0;
 }
+
+.container { margin:0; }
+.toggleBtn { background:var(--bg-card); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:14px 16px; min-height:50px; text-align:left; font-size:.875rem; line-height:1.5; }
+.cards { gap:0; }
+.sanctionCard { padding:20px 0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; }
+.sanctionInfraction { font-size:.95rem; color:var(--text); line-height:1.5; }
+.sanctionAmounts { gap:12px; margin:16px 0; }
+.amount { background:transparent; border:0; padding:0; text-align:left; }
+.amountLabel { color:var(--text-secondary); font-size:.75rem; }
+.amountValue { color:var(--text); font-size:1.1rem; }
+.sourceLink { background:transparent; border:0; color:var(--accent); min-height:44px; padding:12px 0; font-size:.8rem; }
+@media(max-width:600px) { .sanctionAmounts { grid-template-columns:repeat(2,minmax(0,1fr)); } }

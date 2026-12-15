@@ -214,7 +214,7 @@ export function InfractionCard({ infraction, index, onNavigate, grouped, count, 
         if (!expl) return null;
         return (
           <div className={styles.explicationBlock}>
-            <span className={styles.explicationIcon}>💡</span>
+
             <p className={styles.explicationText}>{expl}</p>
           </div>
         );
@@ -242,7 +242,7 @@ export function InfractionCard({ infraction, index, onNavigate, grouped, count, 
       {/* Explications amende - responsabilite et conditions */}
       <div className={styles.amendeExplain}>
         <div className={styles.amendeWho}>
-          <span className={styles.amendeWhoIcon}>{classe === "5e classe" ? "\uD83C\uDFE2" : "\uD83D\uDC64"}</span>
+
           <span><strong>Responsable :</strong> {classe === "5e classe" ? "Entreprise (personne morale)" : "Conducteur (personne physique)"}</span>
         </div>
         <div className={styles.amendeConditions}>
@@ -279,7 +279,7 @@ export function InfractionCard({ infraction, index, onNavigate, grouped, count, 
           className={styles.sourceLink}
           onClick={handleSourceClick}
         >
-          <span className={styles.sourceLinkIcon}>📜</span>
+
           <span className={styles.sourceLinkText}>{source.label}</span>
           <span className={styles.sourceLinkArrow}>↗</span>
         </a>

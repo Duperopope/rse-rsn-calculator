@@ -3,11 +3,11 @@ import styles from './Timeline24h.module.css';
 
 // Couleurs par type d activite (standard tachygraphe)
 var COULEURS = {
-  C: { bg: '#4CAF50', label: 'Conduite' },
-  T: { bg: '#2196F3', label: 'Travail' },
-  P: { bg: '#9C27B0', label: 'Pause' },
-  D: { bg: '#FF9800', label: 'Disponibilite' },
-  R: { bg: '#78909C', label: 'Repos' }
+  C: { bg: '#1655cf', label: 'Conduite' },
+  T: { bg: '#6f4bb8', label: 'Travail' },
+  P: { bg: '#087e82', label: 'Pause' },
+  D: { bg: '#9b5b13', label: 'Disponibilité' },
+  R: { bg: '#176a63', label: 'Repos' }
 };
 
 function minutesDepuisMinuit(hhmm) {
@@ -139,7 +139,7 @@ function VueJour(props) {
     // Badge equipage
     React.createElement('div', { className: styles.badgeRow },
       React.createElement('span', { className: styles.badge },
-        (equipage === 'double' ? '\uD83D\uDC65 Duo' : '\uD83D\uDC64 Solo')
+        (equipage === 'double' ? 'Duo' : 'Solo')
       )
     ),
     // Tooltip
@@ -304,6 +304,8 @@ export function Timeline24h(props) {
       vueOptions.map(function(v) {
         return React.createElement('button', {
           key: v,
+          type: 'button',
+          'aria-pressed': vue === v,
           className: styles.vueSelectorBtn + (vue === v ? ' ' + styles.vueSelectorActive : ''),
           onClick: function() { setVue(v); setTooltip(null); }
         }, v);

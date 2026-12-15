@@ -34,6 +34,9 @@ const { corrigerResultat } = require('./fix-engine.js');
 const { genererRapportPDF } = require('./pdf-generator.js');
 // === FIN FIX-ENGINE IMPORT ===
 const PORT = process.env.PORT || 3001;
+const host = process.env.FIMO_HOST || (process.env.RENDER === 'true' || process.env.RENDER_SERVICE_ID ? '0.0.0.0' : '127.0.0.1');
+const localHttp = ['127.0.0.1', 'localhost', '::1'].includes(host) &&
+  process.env.NODE_ENV !== 'production' && process.env.RENDER !== 'true' && !process.env.RENDER_SERVICE_ID;
 
 if (process.env.NODE_ENV === 'production') {
   // Render et les reverse proxies transmettent l'IP via X-Forwarded-For.
@@ -52,6 +55,8 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-origin' },
   contentSecurityPolicy: {
     directives: {
+      // WebKit upgrades even HTTP loopback URLs, which breaks the local ZIP without TLS.
+      upgradeInsecureRequests: localHttp ? null : [],
       defaultSrc: ["'self'"],
       baseUri: ["'self'"],
       connectSrc: ["'self'"],
@@ -1803,6 +1808,15 @@ totalConduiteMin += conduiteJour;
       pause_h: (pauseJour / 60).toFixed(1),
       disponibilite_min: dispoJour,
       disponibilite_h: (dispoJour / 60).toFixed(1),
+      amplitude_estimee_min: (activitesJour.length >= 2 && activitesJour[0] && activitesJour[0].heure_debut)
+        ? (function () {
+           const d = parseInt(activitesJour[0].heure_debut.split(":")[0]) * 60 + parseInt(activitesJour[0].heure_debut.split(":")[1]);
+           const f = parseInt(activitesJour[activitesJour.length-1].heure_fin.split(":")[0]) * 60 + parseInt(activitesJour[activitesJour.length-1].heure_fin.split(":")[1]);
+           let a = estServiceNuit && d > f ? (1440 - d) + f : f - d;
+           if (a < 0) a += 1440;
+           return a;
+         })()
+        : null,
       amplitude_estimee_h: (activitesJour.length >= 2 && activitesJour[0] && activitesJour[0].heure_debut)
         ? (function () {
            const d = parseInt(activitesJour[0].heure_debut.split(":")[0]) * 60 + parseInt(activitesJour[0].heure_debut.split(":")[1]);
@@ -1814,6 +1828,7 @@ totalConduiteMin += conduiteJour;
         : "N/A",
       conduite_continue_max_min: maxConduiteContinue,
       repos_continu_min: restMinutes,
+      repos_estime_min: estJourReposCompletCSV ? 1440 : (totalActiviteHorsPause > 0 ? restMinutes : 1440),
       repos_estime_h: estJourReposCompletCSV ? "24.0" : (totalActiviteHorsPause > 0 ? reposInterJourH.toFixed(1) : "24.0"),
       repos_cumule_heures: totalActiviteJour === 0 ? 24 : (totalActiviteJour <= pauseJour ? 24 : Math.max(0, (24 * 60 - totalActiviteJour) / 60)),
       travail_nuit_min: travailNuitMin,
@@ -2043,6 +2058,11 @@ totalConduiteMin += conduiteJour;
     statistiques: {
       conduite_totale_h: (totalConduiteMin / 60).toFixed(1),
       conduite_totale_min: totalConduiteMin,
+      travail_autre_total_min: totalTravailMin,
+      pause_totale_min: totalPauseMin,
+      disponibilite_totale_min: totalDispoMin,
+      moyenne_conduite_jour_min: joursTries.length > 0 ? totalConduiteMin / joursTries.length : 0,
+      moyenne_travail_total_jour_min: joursTries.length > 0 ? (totalConduiteMin + totalTravailMin) / joursTries.length : 0,
       travail_autre_total_h: (totalTravailMin / 60).toFixed(1),
       pause_totale_h: (totalPauseMin / 60).toFixed(1),
       disponibilite_totale_h: (totalDispoMin / 60).toFixed(1),
@@ -2270,7 +2290,6 @@ app.get('*', (req, res) => {
 });
 
 // Demarrage du serveur
-const host = process.env.FIMO_HOST || (process.env.RENDER === 'true' || process.env.RENDER_SERVICE_ID ? '0.0.0.0' : '127.0.0.1');
 app.listen(PORT, host, () => {
   console.log("");
   console.log("============================================");

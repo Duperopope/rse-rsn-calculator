@@ -7,45 +7,20 @@ import { Joyride, STATUS, ACTIONS, EVENTS } from 'react-joyride';
    Les fonctions avancees restent decouvrables dans le contexte d usage.
    ============================================================ */
 
-var STEPS = [
-    {
-      target: '[data-tour="header"]',
-      title: '\uD83C\uDFAF Bienvenue sur FIMO Check !',
-      content: 'Verifiez en quelques clics si vos temps de conduite et repos respectent la reglementation europeenne (CE 561/2006). Suivez ce guide rapide en 4 etapes.',
-      placement: 'bottom',
-      skipBeacon: true
-    },
-    {
-      target: '[data-tour="templates"]',
-      title: '\u26A1 Saisissez vos activites',
-      content: 'Utilisez un modele pre-rempli (journee type, longue, nuit) ou ajoutez vos activites manuellement. Chaque activite a un type (conduite, pause, repos), une heure de debut et de fin. Ajoutez des jours avec le bouton "+".',
-      placement: 'bottom',
-      skipBeacon: true
-    },
-    {
-      target: '[data-tour="header"]',
-      title: '\uD83D\uDE80 Analysez et consultez',
-      content: 'Cliquez sur "Analyser" (en bas sur mobile) pour obtenir votre score sur 100, les infractions avec references legales, les amendes estimees et un export PDF. Les jauges en temps reel vous alertent avant meme l\'analyse.',
-      placement: 'bottom',
-      skipBeacon: true
-    },
-    {
-      target: '[data-tour="params"]',
-      title: '\u2753 Besoin d\'aide ?',
-      content: 'Relancez ce guide via le bouton "Aide" en bas de l\'ecran ou le "?" en haut. Parametrez votre type de service, pays et equipage dans la barre du haut. Bonne route !',
-      placement: 'bottom',
-      skipBeacon: true
-    }
-  ];
-
+const STEPS = [
+  ['header', 'Bienvenue sur FIMO Check', 'Préparez vos horaires et vérifiez les temps de conduite et de repos. Cette simulation est un outil pédagogique.'],
+  ['params', 'Paramétrez votre trajet', 'Modifiez le service, le pays et le nombre de conducteurs. Vous pouvez aussi coller des horaires au format CSV.'],
+  ['input', 'Renseignez vos horaires', 'Partez d’un modèle ou entrez vos activités dans l’ordre. Utilisez des horaires fictifs sur la démonstration publique.'],
+  ['analyse', 'Consultez votre bilan', 'Lancez l’analyse pour obtenir le détail des alertes et télécharger un PDF. Les horaires sont envoyés au serveur pour le calcul.'],
+].map(([id, title, content]) => ({ target: '[data-tour="' + id + '"]', title, content, placement: id === 'analyse' ? 'top' : 'bottom', skipBeacon: true }));
 var HIDE_DASHBOARD_STEPS = [];
 
 var JOYRIDE_OPTIONS = {
-  arrowColor: '#1e293b',
-  backgroundColor: '#1e293b',
-  overlayColor: 'rgba(0, 0, 0, 0.85)',
+  arrowColor: '#ffffff',
+  backgroundColor: '#ffffff',
+  overlayColor: 'rgba(10,30,62,.55)',
   primaryColor: '#2563eb',
-  textColor: '#e2e8f0',
+  textColor: '#102749',
   zIndex: 10000,
   showProgress: true,
   spotlightPadding: 12,
@@ -58,11 +33,11 @@ var JOYRIDE_OPTIONS = {
 
 var JOYRIDE_STYLES = {
   tooltip: {
-    backgroundColor: '#1e293b',
-    color: '#e2e8f0',
+    backgroundColor: '#ffffff',
+    color: '#102749',
     borderRadius: '16px',
     padding: '20px',
-    boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(59,130,246,0.15)',
+    boxShadow: '0 20px 60px rgba(0,20,60,.18)',
     border: '1px solid rgba(59, 130, 246, 0.2)',
     maxWidth: '420px'
   },
@@ -73,12 +48,12 @@ var JOYRIDE_STYLES = {
     fontSize: '1.1rem',
     fontWeight: 700,
     marginBottom: '8px',
-    color: '#f1f5f9'
+    color: '#102749'
   },
   tooltipContent: {
     fontSize: '15px',
     lineHeight: 1.6,
-    color: '#cbd5e1'
+    color: '#334f75'
   },
   buttonPrimary: {
     backgroundColor: '#2563eb',
@@ -89,20 +64,20 @@ var JOYRIDE_STYLES = {
     padding: '8px 20px'
   },
   buttonBack: {
-    color: '#94a3b8',
+    color: '#405677',
     fontWeight: 500,
     fontSize: '14px',
     marginRight: '8px'
   },
   buttonSkip: {
-    color: '#A8B0C0',
+    color: '#405677',
     fontSize: '0.85rem'
   },
   buttonClose: {
-    color: '#94a3b8'
+    color: '#405677'
   },
   overlay: {
-    backgroundColor: 'rgba(0, 0, 0, 0.8)'
+    backgroundColor: 'rgba(10,30,62,.55)'
   },
   spotlight: {
     stroke: '#3B82F6',

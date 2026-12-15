@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_TYPES = {'.js', '.css', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.ico', '.woff', '.woff2', '.ttf', '.otf', '.avif'}
-PUBLIC_TOP = {'index.html', 'favicon.svg', 'icon-192.svg', 'icon-512.svg', 'manifest.json', 'sw.js'}
+PUBLIC_TOP = {'index.html', 'favicon.svg', 'icon-192.svg', 'icon-512.svg', 'manifest.json', 'sw.js', 'route.webp', 'manrope.woff2', 'manrope-OFL.txt'}
 GUIDE = '''FIMO Check — démarrage local
 
 Installez Node.js 22 avec npm. Extrayez entièrement cette archive dans un nouveau dossier.

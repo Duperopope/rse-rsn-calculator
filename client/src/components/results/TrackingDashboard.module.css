@@ -217,3 +217,22 @@
 @media (prefers-reduced-motion: reduce) {
   .detailSection { animation: none; }
 }
+
+.dashboard { padding:0; background:transparent; border:0; margin:0; }
+.sectionTitle { color:var(--text); font-size:1.15rem; text-transform:none; letter-spacing:-.02em; margin-bottom:16px; }
+.metricsGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; border-top:1px solid var(--border); }
+.metricCard { background:transparent; border:0; border-bottom:1px solid var(--border); border-radius:0; padding:20px 12px 20px 0; text-align:left; }
+.metricCard[role=button] { cursor:pointer; }
+.metricCard[role=button]:hover { background:var(--bg-input); }
+.metricLabel { font-size:.8rem; color:var(--text-secondary); text-transform:none; letter-spacing:0; }
+.metricValue { font-size:1.75rem; color:var(--text); letter-spacing:-.04em; margin:5px 0; }
+.metricSub { font-size:.75rem; color:var(--text-secondary); }
+.detailSection { background:var(--bg-card); border-color:var(--border); padding:16px 0; }
+.detailTitle { font-size:.95rem; color:var(--text); }
+.reposTable { overflow:auto; }
+.reposHeader,.reposRow { min-width:540px; font-size:.8rem; gap:12px; padding:12px 8px; }
+.detteItem { flex-wrap:wrap; gap:12px; padding:12px 0; }
+.rappelItem,.legendeResiduel { font-size:.8rem; line-height:1.7; color:var(--text-secondary); }
+
+.metricLabel,.metricSub { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; line-height:1.55; }
+.metricValue { font-size:clamp(1.2rem,2.4vw,1.75rem); }

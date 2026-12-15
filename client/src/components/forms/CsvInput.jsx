@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useId } from 'react';
 import { exempleCSV, validerCSV } from '../../utils/csv.js';
 import styles from './CsvInput.module.css';
 
@@ -8,51 +8,40 @@ import styles from './CsvInput.module.css';
  * @param {Function} onChange - (newValue) => void
  */
 export function CsvInput({ value, onChange }) {
-  const [validation, setValidation] = useState(null);
-
-  function handleChange(newValue) {
-    onChange(newValue);
-    if (newValue.trim().length > 0) {
-      setValidation(validerCSV(newValue));
-    } else {
-      setValidation(null);
-    }
-  }
-
-  function chargerExemple() {
-    const ex = exempleCSV();
-    onChange(ex);
-    setValidation(validerCSV(ex));
-  }
+  const fieldId = useId();
+  const validation = useMemo(() => value.trim() ? validerCSV(value) : null, [value]);
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <span className={styles.label}>Donnees CSV</span>
+        <label htmlFor={fieldId} className={styles.label}>Horaires au format CSV</label>
         <div className={styles.actions}>
-          <button className={styles.btn} onClick={chargerExemple}>
+          <button className={styles.btn} onClick={() => onChange(exempleCSV())}>
             Exemple
           </button>
-          <button className={styles.btn} onClick={() => { onChange(''); setValidation(null); }}>
+          <button className={styles.btn} onClick={() => onChange('')}>
             Effacer
           </button>
         </div>
       </div>
+      <p className={styles.hint}>Collez votre relevé ou chargez un exemple pour découvrir le format.</p>
       <textarea
+        id={fieldId}
+        aria-describedby={fieldId + '-format'}
         className={styles.textarea}
         value={value}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={"DATE;HEURE_DEBUT;HEURE_FIN;TYPE\n2025-06-15;06:00;06:15;T\n2025-06-15;06:15;10:45;C\n..."}
         rows={10}
         spellCheck={false}
       />
       {validation ? (
-        <div className={validation.valide ? styles.validOk : styles.validErr}>
+        <div role="status" className={validation.valide ? styles.validOk : styles.validErr}>
           {validation.valide ? (
-            <span>{validation.nbLignes} lignes, {validation.nbJours} jour(s) - OK</span>
+            <span>{validation.nbLignes} ligne{validation.nbLignes > 1 ? 's' : ''} · {validation.nbJours} jour{validation.nbJours > 1 ? 's' : ''} · Format valide</span>
           ) : (
             <div>
-              <span>{validation.nbErreurs} erreur(s) :</span>
+              <span>{validation.nbErreurs} erreur{validation.nbErreurs > 1 ? 's' : ''}</span>
               {validation.erreurs.slice(0, 3).map((err, i) => (
                 <p key={i} className={styles.errLine}>{err}</p>
               ))}
@@ -61,9 +50,11 @@ export function CsvInput({ value, onChange }) {
           )}
         </div>
       ) : null}
-      <p className={styles.hint}>
-        Format : DATE;HEURE_DEBUT;HEURE_FIN;TYPE (C=Conduite, T=Tache, P=Pause, D=Disponibilite, R=Repos)
-      </p>
+      <div className={styles.format} id={fieldId + '-format'}>
+        <strong>Une activité par ligne</strong>
+        <code>DATE;HEURE_DEBUT;HEURE_FIN;TYPE</code>
+        <p>C · Conduite &nbsp; T · Tâche &nbsp; P · Pause<br />D · Disponibilité &nbsp; R · Repos</p>
+      </div>
     </div>
   );
 }
