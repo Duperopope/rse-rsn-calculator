@@ -118,6 +118,7 @@ var LOCALE = {
   close: 'Fermer',
   last: 'C\'est parti !',
   next: 'Suivant \u2192',
+  nextWithProgress: 'Suivant ({current} sur {total})',
   open: 'Ouvrir',
   skip: 'Passer le guide',
 };

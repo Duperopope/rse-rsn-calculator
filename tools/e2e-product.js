@@ -403,9 +403,25 @@ async function main() {
   );
   assert(true, 'premiere etape du guide visible');
   await assertNoSeriousA11yViolations(page, 'accessibilite du guide interactif');
+  for (let step = 0; step < 4; step++) {
+    await page.waitForFunction(index => {
+      const dialog = document.querySelector('#react-joyride-step-' + index);
+      return dialog && getComputedStyle(dialog).opacity === '1' &&
+        dialog.getAnimations({ subtree: true }).every(animation => animation.playState === 'finished');
+    }, { timeout: 5000 }, step);
+    const primary = await page.$('#react-joyride-step-' + step + ' [data-testid="button-primary"]');
+    const text = await primary.evaluate(button => button.textContent);
+    assert(text.includes(step < 3 ? 'Suivant (' + (step + 1) + ' sur 4)' : "C'est parti"), 'guide traduit etape ' + (step + 1));
+    await assertNoSeriousA11yViolations(page, 'accessibilite guide etape ' + (step + 1));
+    if (step < 3) {
+      await primary.focus();
+      await page.keyboard.press('Enter');
+    }
+  }
+
   await page.keyboard.press('Escape');
   await page.waitForFunction(
-    () => !document.body.innerText.includes('Bienvenue sur FIMO Check'),
+    () => !document.querySelector('.react-joyride__floater'),
     { timeout: 5000 }
   );
   assert(true, 'guide interactif fermable avec Echap');
