@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "node server.js",
-    "build": "npm --prefix client run build",
+    "build": "npm --prefix client ci --include=dev && npm --prefix client run build",
     "check:syntax": "node -c server.js && node -c fix-engine.js && node -c pdf-generator.js && node -c qa_check.js",
     "test": "node tests/run-tests.js",
     "qa:release": "node tools/qa-release.js",

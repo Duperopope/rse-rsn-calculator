@@ -44,7 +44,7 @@ var JOYRIDE_OPTIONS = {
   arrowColor: '#1e293b',
   backgroundColor: '#1e293b',
   overlayColor: 'rgba(0, 0, 0, 0.85)',
-  primaryColor: '#3B82F6',
+  primaryColor: '#2563eb',
   textColor: '#e2e8f0',
   zIndex: 10000,
   showProgress: true,
@@ -58,6 +58,8 @@ var JOYRIDE_OPTIONS = {
 
 var JOYRIDE_STYLES = {
   tooltip: {
+    backgroundColor: '#1e293b',
+    color: '#e2e8f0',
     borderRadius: '16px',
     padding: '20px',
     boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(59,130,246,0.15)',
@@ -79,7 +81,7 @@ var JOYRIDE_STYLES = {
     color: '#cbd5e1'
   },
   buttonPrimary: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: '#2563eb',
     borderRadius: '10px',
     color: '#fff',
     fontWeight: 600,
